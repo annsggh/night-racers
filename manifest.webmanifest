@@ -1,7 +1,7 @@
 {
-  "name": "Ночные гонки — Night Racers",
-  "short_name": "Ночные гонки",
-  "description": "Бесплатные ночные гонки: нитро, таран и сюжет. Free night street racing.",
+  "name": "Night Racers",
+  "short_name": "Night Racers",
+  "description": "Free night street racing with nitro, takedowns and a story that teaches English.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
@@ -9,7 +9,7 @@
   "orientation": "any",
   "background_color": "#07051a",
   "theme_color": "#07051a",
-  "lang": "ru",
+  "lang": "en",
   "categories": ["games"],
   "icons": [
     {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},

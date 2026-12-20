@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Ночные гонки</title>
-<meta name="claude:search" content="Аркадная игра: ночные уличные гонки по неоновому городу с видом сзади на машину. Сюжет из глав с заданиями и звёздами, гараж с машинами, таран соперников на нитро ради очков. Машина газует сама, игрок рулит стрелками или кнопками на экране. Русский и английский язык, похоже на классические псевдо-3D аркадные гонки.">
-<meta name="description" content="Бесплатная аркадная игра: ночные гонки, нитро и таран. Night Racers — a free arcade street racing game.">
+<title>Night Racers</title>
+<meta name="claude:search" content="Night Racers, an arcade night street racing game through five neon cities with rain, snow and smoke, seen from behind the car. A story campaign with spoken English dialogue, tap-to-hear words, a phrase quiz, takedowns with nitro and a garage. English first with a Russian switch, like classic pseudo-3D arcade racers.">
+<meta name="description" content="Night Racers: a free arcade night street racing game. Nitro, takedowns, five cities and a story that teaches English phrases. Русский язык тоже есть.">
 <meta name="theme-color" content="#07051a">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
@@ -109,6 +109,21 @@ small{color:#a59fcc;font-size:14px}
 #touch .b{font-size:14px}
 #touch .g{display:flex;gap:12px}
 .mob{display:none}
+.say .w{cursor:pointer;border-bottom:2px dotted rgba(25,211,255,.5);border-radius:2px}
+.say .w:hover,.say .w.on{background:rgba(25,211,255,.25)}
+.sub{color:#a59fcc;font-size:15px;margin-top:6px}
+.tools{margin:-6px 0 14px}.sm{min-height:44px;padding:6px 14px;font-size:15px}
+#wpop{position:absolute;z-index:20;background:#efeaff;color:#140f30;border-radius:12px;padding:10px 14px;font:16px Rubik;box-shadow:0 8px 30px rgba(0,0,0,.5);max-width:260px}
+#wpop b{font:20px 'Russo One',sans-serif;font-weight:400;display:block}
+.radio{display:flex;gap:12px;align-items:center;background:rgba(255,138,31,.12);border:2px solid #ff8a1f;border-radius:14px;padding:10px 12px;margin-bottom:14px}
+.radio .ava{width:52px;height:52px;font-size:24px}
+.radio a{color:#ffb36b}
+.phr{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.1)}
+.phr b{font:19px 'Russo One',sans-serif;font-weight:400;color:var(--c)}
+.phr span{flex:1}
+.opts{display:grid;gap:10px;margin:12px 0}
+.opt{text-align:left;font:17px Rubik;padding:12px 14px;border-radius:12px;border:2px solid rgba(255,255,255,.25);background:rgba(255,255,255,.06);color:var(--ink);cursor:pointer;min-height:48px}
+.opt.right{border-color:#2ee88a;background:rgba(46,232,138,.2)}.opt.wrong{border-color:#ff5d7d;background:rgba(255,93,125,.2)}
 @media (pointer:coarse){body.racing #touch{display:flex}#speed,#nitro{bottom:112px}.mob{display:block}.desk{display:none}}
 @media (max-width:640px){#time{display:none}#prog{width:40vw}#speed b{font-size:40px}#hint{top:110px}}
 @media (prefers-reduced-motion:reduce){#msg{transition:none}}
@@ -124,7 +139,7 @@ small{color:#a59fcc;font-size:14px}
     <div id="speed" class="box"><b id="sp">0</b><span data-t="kmh"></span></div>
     <div id="nitro" class="box">NITRO<div class="bar"><i id="nb"></i></div></div>
     <div id="flash"></div><div id="msg"></div><div id="hint"></div>
-    <button id="pauseBtn" class="tb" aria-label="Пауза">❚❚</button>
+    <button id="pauseBtn" class="tb" aria-label="Pause">❚❚</button>
   </div>
   <button id="muteBtn" class="tb"></button>
   <div id="touch">
@@ -140,6 +155,7 @@ small{color:#a59fcc;font-size:14px}
       <button class="big" id="bStory" data-t="story" data-primary></button>
       <button class="sec" id="bQuick" data-t="quick"></button>
       <button class="sec" id="bGarage" data-t="garage"></button>
+      <button class="sec" id="bDict" data-t="dict"></button>
       <button class="sec" id="bInstall" data-t="install" hidden></button>
     </div>
     <div class="news" id="news"></div>
@@ -148,6 +164,7 @@ small{color:#a59fcc;font-size:14px}
 
   <!-- Главы -->
   <div id="sStory" class="scr"><div class="card">
+    <div class="radio" id="radio"></div>
     <h2 id="seasonName"></h2>
     <p class="tip"><span data-t="stars"></span>: <b id="starTotal" style="color:var(--y)"></b></p>
     <div class="list" id="chList"></div>
@@ -157,7 +174,8 @@ small{color:#a59fcc;font-size:14px}
   <!-- Разговор -->
   <div id="sTalk" class="scr"><div class="card">
     <h3 id="talkTitle"></h3>
-    <div class="talk"><div class="ava" id="ava"></div><div><div class="who" id="who"></div><div class="say" id="sayText"></div></div></div>
+    <div class="talk"><div class="ava" id="ava"></div><div><div class="who" id="who"></div><div class="say" id="sayText"></div><div class="sub" id="sayRu"></div></div></div>
+    <div class="row tools"><button class="sec sm" id="tSpeak">🔊 <span data-t="listen"></span></button><button class="sec sm" id="tTr"></button><button class="sec sm" id="tVoice"></button><small data-t="tapHint"></small></div>
     <ul class="goals" id="talkGoals"></ul>
     <div class="row"><button class="big" id="talkNext" data-primary></button><button class="sec" id="talkBack" data-t="back"></button></div>
   </div></div>
@@ -205,6 +223,19 @@ small{color:#a59fcc;font-size:14px}
     <div class="list" id="trList"></div>
     <button class="sec" data-back data-t="back"></button>
   </div></div>
+
+  <!-- Словарь гонщика -->
+  <div id="sDict" class="scr"><div class="card">
+    <h2 data-t="dict"></h2><h3 id="dTitle" style="color:var(--ink)"></h3>
+    <div id="dBody"></div>
+    <div class="row" id="dBtns"></div>
+  </div></div>
+  <div id="sDictList" class="scr"><div class="card">
+    <h2 data-t="dict"></h2>
+    <div class="list" id="dlList"></div>
+    <button class="sec" data-back data-t="back"></button>
+  </div></div>
+  <div id="wpop" hidden></div>
 
   <div id="pause" class="scr"><div class="card">
     <h2 data-t="pause"></h2><p class="tip" data-t="pauseTip"></p>

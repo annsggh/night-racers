@@ -1,6 +1,6 @@
 // Офлайн-режим. При КАЖДОМ обновлении игры поменяй номер в CACHE,
 // чтобы у игроков скачалась новая версия.
-const CACHE = 'night-race-1.1.0';
+const CACHE = 'night-race-1.3.0';
 const FILES = ['./', 'index.html', 'js/content.js', 'js/game.js', 'js/ui.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });

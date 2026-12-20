@@ -8,16 +8,17 @@ const TOUCH=matchMedia('(pointer:coarse)').matches;
 
 // ---------- сохранение (только в этом браузере) ----------
 const KEY='night-race-save-v1';
-let save={lang:null,muted:false,car:'osa',stars:{},how:false,best:0};
+let save={lang:null,muted:false,car:'osa',stars:{},quiz:{},how:false,best:0,tr:true,voice:true};
 try{Object.assign(save,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 function store(){try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}}
-if(!save.lang)save.lang='en';
+if(!save.lang){let ru=false;try{ru=(navigator.languages||[navigator.language]).some(l=>/^ru/i.test(l))||/^(Europe\/(Moscow|Samara|Kaliningrad|Volgograd|Kirov|Astrakhan|Saratov|Ulyanovsk|Simferopol)|Asia\/(Yekaterinburg|Omsk|Novosibirsk|Barnaul|Tomsk|Novokuznetsk|Krasnoyarsk|Irkutsk|Chita|Yakutsk|Khandyga|Vladivostok|Ust-Nera|Magadan|Sakhalin|Srednekolymsk|Kamchatka|Anadyr))$/.test(Intl.DateTimeFormat().resolvedOptions().timeZone)}catch(e){}save.lang=ru?'ru':'en'}
+save.quiz=save.quiz||{};
 window.LANG=save.lang;window.MUTED=save.muted;
 
 const T=k=>GAME.TEXT[window.LANG][k];
 const tr=o=>o?(o[window.LANG]??o.ru):'';
 const starsOf=id=>save.stars[id]||[0,0,0];
-const totalStars=()=>Object.values(save.stars).reduce((a,s)=>a+s.reduce((x,y)=>x+y,0),0);
+const totalStars=()=>Object.values(save.stars).reduce((a,s)=>a+s.reduce((x,y)=>x+y,0),0)+Object.values(save.quiz).filter(Boolean).length;
 const unlocked=i=>i===0||starsOf(GAME.CHAPTERS[i-1].id)[0]===1;
 const carById=id=>GAME.CARS.find(c=>c.id===id)||GAME.CARS[0];
 const curCar=()=>{const c=carById(save.car);return totalStars()>=c.stars?c:GAME.CARS[0]};
@@ -35,18 +36,70 @@ $('muteBtn').addEventListener('click',()=>{window.MUTED=save.muted=!window.MUTED
 addEventListener('keydown',e=>{if(e.code==='KeyM')$('muteBtn').click()});
 
 // ---------- экраны ----------
-const screens=['sMenu','sStory','sTalk','sHow','sResult','sGarage','sQuick'];
+const screens=['sMenu','sStory','sTalk','sHow','sResult','sGarage','sQuick','sDict','sDictList'];
 let cur='sMenu';
-function show(id){screens.forEach(s=>$(s).classList.toggle('show',s===id));cur=id;$('muteBtn').style.display=id?'':'';
+function show(id){hidePop();if(id!=='sTalk'&&id!=='sDict')stopSpeak();screens.forEach(s=>$(s).classList.toggle('show',s===id));cur=id;$('muteBtn').style.display=id?'':'';
   if(id){const p=$(id).querySelector('[data-primary]:not([hidden])')||$(id).querySelector('button');setTimeout(()=>p&&p.focus({preventScroll:true}),30)}}
 document.querySelectorAll('[data-back]').forEach(b=>b.addEventListener('click',()=>show('sMenu')));
 addEventListener('keydown',e=>{
   if(e.code==='Enter'&&cur&&Race.state!=='race'&&Race.state!=='count'){const p=$(cur).querySelector('[data-primary]');if(p&&document.activeElement!==p&&!(document.activeElement&&document.activeElement.tagName==='BUTTON')){e.preventDefault();p.click()}}
 });
 
+// ---------- английский: речь, перевод слов ----------
+const synth=window.speechSynthesis;let enVoice=null;
+function pickVoice(){try{const vs=synth.getVoices().filter(v=>/^en/i.test(v.lang));enVoice=vs.find(v=>/en-US/i.test(v.lang)&&/Google|Samantha|Natural|Aria|Jenny/i.test(v.name))||vs.find(v=>/en-US/i.test(v.lang))||vs[0]||null}catch(e){}}
+if(synth){pickVoice();synth.onvoiceschanged=pickVoice}
+function speak(text,v){if(!synth||window.MUTED)return;try{synth.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='en-US';if(enVoice)u.voice=enVoice;u.pitch=v&&v.pitch||1;u.rate=v&&v.rate||1;synth.speak(u)}catch(e){}}
+function stopSpeak(){try{synth&&synth.cancel()}catch(e){}}
+function toolLabels(){$('tTr').textContent=T('translate')+': '+(save.tr?T('on'):T('off'));$('tVoice').textContent=T('voice')+': '+(save.voice?T('on'):T('off'))}
+function renderLine(en){$('sayText').innerHTML=en.split(/(\s+)/).map(t=>{const w=t.toLowerCase().replace(/[^a-z']/g,'').replace(/^'+|'+$/g,'');return w?'<span class="w" data-w="'+esc(w)+'">'+esc(t)+'</span>':esc(t)}).join('');
+  $('sayText').querySelectorAll('.w').forEach(el=>el.addEventListener('click',e=>{e.stopPropagation();wordPop(el)}))}
+function wordPop(el){const w=el.dataset.w,pop=$('wpop');document.querySelectorAll('.w.on').forEach(x=>x.classList.remove('on'));el.classList.add('on');
+  const ru=GAME.GLOSSARY[w];pop.innerHTML='<b>'+esc(w)+'</b>'+(window.LANG==='ru'&&ru?esc(ru):'')+' <button class="sec sm" id="popSay" style="margin-left:6px">🔊</button>';pop.hidden=false;
+  const r=el.getBoundingClientRect();pop.style.left=Math.max(8,Math.min(innerWidth-270,r.left))+'px';pop.style.top=(r.bottom+8)+'px';
+  speak(w,{rate:.85});$('popSay').addEventListener('click',ev=>{ev.stopPropagation();speak(w,{rate:.7})})}
+function hidePop(){const p=$('wpop');if(p)p.hidden=true;document.querySelectorAll('.w.on').forEach(x=>x.classList.remove('on'))}
+addEventListener('click',e=>{if(!e.target.closest('#wpop'))hidePop()});
+
+// ---------- Словарь гонщика и квиз ----------
+let dictIdx=-1,dictFromStory=false,quiz=null;
+function openDict(i,fromStory){dictIdx=i;dictFromStory=!!fromStory;quiz=null;renderDict();show('sDict')}
+function renderDict(){const c=GAME.CHAPTERS[dictIdx];$('dTitle').textContent=(dictIdx+1)+'. '+tr(c.title);
+  if(!quiz){$('dBody').innerHTML='<div>'+c.words.map((w,k)=>'<div class="phr"><b>'+esc(w[0])+'</b><span>'+esc(w[1])+'</span><button class="sec sm" data-say="'+k+'" aria-label="'+esc(T('listen'))+'">🔊</button></div>').join('')+'</div><p class="tip" style="margin-top:12px">'+esc(save.quiz[c.id]?T('quizRepeat'):T('dictStar'))+': ★</p>';
+    $('dBody').querySelectorAll('[data-say]').forEach(b=>b.addEventListener('click',()=>speak(c.words[+b.dataset.say][0],{rate:.85})));
+    $('dBtns').innerHTML='<button class="big" id="dQuiz" data-primary>'+esc(T('quiz'))+'</button><button class="sec" id="dBack">'+esc(dictFromStory?T('next'):T('back'))+'</button>';
+    $('dQuiz').addEventListener('click',startQuiz);$('dBack').addEventListener('click',dictExit);setTimeout(()=>$('dQuiz').focus(),30);return}
+  const q=quiz.qs[quiz.i];
+  $('dBody').innerHTML='<p class="tip">'+esc(T('qOf'))+(quiz.i+1)+' / '+quiz.qs.length+'</p><p class="lead">'+esc(T('quizQ'))+' <b style="color:var(--c)">'+esc(q.en)+'</b> <button class="sec sm" id="qSay">🔊</button></p><div class="opts">'+q.opts.map((o,k)=>'<button class="opt" data-k="'+k+'">'+esc(o)+'</button>').join('')+'</div><p id="qMsg"></p>';
+  $('qSay').addEventListener('click',()=>speak(q.en,{rate:.85}));speak(q.en,{rate:.85});
+  $('dBody').querySelectorAll('.opt').forEach(b=>b.addEventListener('click',()=>answer(+b.dataset.k,b)));
+  $('dBtns').innerHTML='<button class="sec" id="dBack">'+esc(T('back'))+'</button>';$('dBack').addEventListener('click',()=>{quiz=null;renderDict()});
+}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function startQuiz(){const c=GAME.CHAPTERS[dictIdx];const all=GAME.CHAPTERS.flatMap(x=>x.words.map(w=>w[1]));
+  quiz={i:0,ok:0,qs:shuffle(c.words.slice()).slice(0,3).map(w=>({en:w[0],right:w[1],opts:shuffle([w[1],...shuffle(all.filter(x=>x!==w[1])).slice(0,2)])}))};renderDict()}
+function answer(k,btn){const q=quiz.qs[quiz.i];if(q.done)return;q.done=1;const ok=q.opts[k]===q.right;
+  $('dBody').querySelectorAll('.opt').forEach((b,j)=>{if(q.opts[j]===q.right)b.classList.add('right')});if(!ok)btn.classList.add('wrong');if(ok)quiz.ok++;
+  setTimeout(()=>{quiz.i++;if(quiz.i<quiz.qs.length)return renderDict();const c=GAME.CHAPTERS[dictIdx];const all=quiz.ok===quiz.qs.length;
+    if(all){save.quiz[c.id]=1;store()}
+    $('dBody').innerHTML='<p class="lead '+(all?'ok':'bad')+'">'+esc(all?T('quizDone'):T('quizWrong'))+'</p>';
+    $('dBtns').innerHTML=(all?'':'<button class="big" id="dQuiz" data-primary>'+esc(T('again'))+'</button>')+'<button class="'+(all?'big':'sec')+'" id="dBack">'+esc(dictFromStory?T('next'):T('back'))+'</button>';
+    if(!all)$('dQuiz').addEventListener('click',startQuiz);$('dBack').addEventListener('click',dictExit);quiz=null},900)}
+function dictExit(){if(dictFromStory){renderStory();show('sStory')}else{renderDictList();show('sDictList')}}
+function renderDictList(){const done=GAME.CHAPTERS.map((c,i)=>[c,i]).filter(([c])=>starsOf(c.id)[0]);
+  $('dlList').innerHTML=done.length?done.map(([c,i])=>'<button class="ch" data-i="'+i+'"><span class="n">'+(i+1)+'</span><span class="tt"><b>'+esc(tr(c.title))+'</b>'+esc(c.words.map(w=>w[0]).join(' · '))+'</span><span class="st">'+(save.quiz[c.id]?'★':'<span class="off">★</span>')+'</span></button>').join(''):'<p class="tip">'+esc(T('dictEmpty'))+'</p>';
+  $('dlList').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>openDict(+b.dataset.i,false)))}
+
+// ---------- ночное радио Curious Fox ----------
+function renderRadio(){const all=GAME.CHAPTERS.flatMap(c=>c.words);const d=new Date();const day=Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()))/864e5);const w=all[day%all.length];const fox=GAME.PEOPLE.dj;
+  const url=GAME.COURSE_URL&&/^https:\/\//.test(GAME.COURSE_URL)?GAME.COURSE_URL:'';
+  $('radio').innerHTML='<div class="ava" style="background:'+fox.color+'">F</div><div style="flex:1"><small>'+esc(T('radio'))+' · Curious Fox</small><div>'+esc(T('phraseDay'))+': <b style="color:var(--c)">'+esc(w[0])+'</b>'+(window.LANG==='ru'?' — '+esc(w[1]):'')+'</div>'+(url?'<a href="'+esc(url)+'" target="_blank" rel="noopener">'+esc(T('course'))+'</a>':'<small>'+esc(T('courseSoon'))+'</small>')+(GAME.TIKTOK_URL?' · <a href="'+esc(GAME.TIKTOK_URL)+'" target="_blank" rel="noopener">TikTok</a>':'')+'</div><button class="sec sm" id="rSay" aria-label="'+esc(T('listen'))+'">🔊</button>';
+  $('rSay').addEventListener('click',()=>speak(w[0],fox.voice))}
+
 // ---------- меню ----------
 $('bStory').addEventListener('click',()=>{renderStory();show('sStory')});
 $('bGarage').addEventListener('click',()=>{renderGarage();show('sGarage')});
+$('bDict').addEventListener('click',()=>{renderDictList();show('sDictList')});
 $('bQuick').addEventListener('click',()=>{renderQuick();show('sQuick')});
 
 // ---------- сюжет ----------
@@ -54,9 +107,9 @@ function starHTML(s){return s.map(v=>v?'★':'<span class="off">★</span>').joi
 function renderStory(){
   const season=GAME.SEASONS[GAME.SEASONS.length-1];
   $('seasonName').textContent=tr(season.name);
-  const max=GAME.CHAPTERS.length*3;$('starTotal').textContent=totalStars()+' / '+max;
+  const max=GAME.CHAPTERS.length*4;renderRadio();$('starTotal').textContent=totalStars()+' / '+max;
   $('chList').innerHTML=GAME.CHAPTERS.map((c,i)=>{const tk=GAME.TRACKS.find(t=>t.id===c.track);const ok=unlocked(i);
-    return '<button class="ch" data-i="'+i+'"'+(ok?'':' disabled')+'><span class="n">'+(ok?i+1:'🔒')+'</span><span class="tt"><b>'+esc(tr(c.title))+'</b>'+esc(tr(tk.name))+(c.boss?' · '+esc(T('boss')):'')+'</span><span class="st">'+starHTML(starsOf(c.id))+'</span></button>'}).join('')
+    return '<button class="ch" data-i="'+i+'"'+(ok?'':' disabled')+'><span class="n">'+(ok?i+1:'🔒')+'</span><span class="tt"><b>'+esc(tr(c.title))+'</b>'+esc(tr(tk.city))+' · '+esc(tr(tk.name))+(c.boss?' · '+esc(T('boss')):'')+'</span><span class="st">'+starHTML([...starsOf(c.id),save.quiz[c.id]?1:0])+'</span></button>'}).join('')
     +'<div class="ch soon"><span class="n">?</span><span class="tt"><b>'+esc(tr(GAME.SOON))+'</b></span></div>';
   $('chList').querySelectorAll('button.ch').forEach(b=>b.addEventListener('click',()=>openChapter(+b.dataset.i)));
 }
@@ -72,12 +125,16 @@ function stepTalk(){const [who,txt]=talk.lines[talk.i];const p=GAME.PEOPLE[who];
   $('talkTitle').textContent=talk.title;
   $('ava').style.background=p.color;$('ava').textContent=tr(p.name)[0];
   $('who').innerHTML='<span style="color:'+p.color+'">'+esc(tr(p.name))+'</span><small>'+esc(tr(p.role))+'</small>';
-  $('sayText').textContent=tr(txt);
+  renderLine(txt.en);$('sayRu').textContent=window.LANG==='ru'&&save.tr?txt.ru:'';$('sayRu').hidden=!(window.LANG==='ru'&&save.tr);
+  $('tTr').hidden=window.LANG!=='ru';toolLabels();talk.cur=[who,txt.en];if(save.voice)speak(txt.en,p.voice);
   const last=talk.i===talk.lines.length-1;
   $('talkGoals').innerHTML=last&&talk.goalsHTML?talk.goalsHTML:'';
   $('talkNext').textContent=last&&talk.goalsHTML?T('play'):T('next');
   $('talkNext').focus({preventScroll:true});
 }
+$('tSpeak').addEventListener('click',()=>{if(talk&&talk.cur)speak(talk.cur[1],GAME.PEOPLE[talk.cur[0]].voice)});
+$('tTr').addEventListener('click',()=>{save.tr=!save.tr;store();stepTalk()});
+$('tVoice').addEventListener('click',()=>{save.voice=!save.voice;store();if(!save.voice)stopSpeak();toolLabels()});
 $('talkNext').addEventListener('click',()=>{if(talk.i<talk.lines.length-1){talk.i++;stepTalk()}else talk.onDone()});
 $('talkBack').addEventListener('click',()=>{renderStory();show('sStory')});
 
@@ -112,7 +169,7 @@ function finished(r){lastRes=r;document.body.classList.remove('racing');const c=
 }
 function fmtT(s){const m=Math.floor(s/60),x=s-m*60;return m+':'+(x<10?'0':'')+x.toFixed(1)}
 $('rNext').addEventListener('click',()=>{if($('rNext').dataset.act==='again')return beginRace();
-  const c=GAME.CHAPTERS[chapterIdx];startTalk((chapterIdx+1)+'. '+tr(c.title),c.after,null,()=>{Race.menu(c.track,curCar());renderStory();show('sStory')})});
+  const c=GAME.CHAPTERS[chapterIdx];startTalk((chapterIdx+1)+'. '+tr(c.title),c.after,null,()=>{Race.menu(c.track,curCar());openDict(chapterIdx,true)})});
 $('rAgain').addEventListener('click',()=>beginRace());
 $('rMenu').addEventListener('click',()=>{Race.menu('center',curCar());show('sMenu')});
 $('pMenu').addEventListener('click',()=>{Race.quit();Race.menu('center',curCar());show('sMenu')});

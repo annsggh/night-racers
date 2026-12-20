@@ -7,10 +7,12 @@
 // ============================================================
 window.GAME = {};
 
-GAME.VERSION = '1.1.0';
+GAME.VERSION = '1.3.0';
 
 // Что нового: показывается в меню. Новое сверху.
 GAME.NEWS = [
+  {v:'1.3.0', ru:'Учим английский: реплики вслух, перевод по нажатию на слово, «Словарь гонщика» с квизом и радио Curious Fox.', en:'Learn English: spoken lines, tap-to-hear words, the Racer\'s Dictionary quiz and Curious Fox radio.'},
+  {v:'1.2.0', ru:'Пять разных городов: Мираж в пустыне, дождливая Гавань Бэй, снежные Морозные холмы и дымный Ржавый округ.', en:'Five different cities: desert Mirage, rainy Harbor Bay, snowy Frost Hills and smoky Rust District.'},
   {v:'1.1.0', ru:'Сюжет «Неоновый город»: 5 глав, гараж с тремя машинами, английский язык.', en:'Story "Neon City": 5 chapters, a garage with three cars, English language.'},
   {v:'1.0.1', ru:'Таран! Разбивай соперников на нитро и получай очки.', en:'Takedowns! Smash rivals with nitro to score points.'},
 ];
@@ -31,63 +33,105 @@ GAME.CARS = [
 // plan: куски дороги [въезд, середина, выезд, поворот (−6…6), горка (− вниз, + вверх)]
 // theme: цвета неба, земли, дороги, бортиков, тумана; signs: слова на вывесках.
 GAME.TRACKS = [
-  {id:'center', name:{ru:'Центр', en:'Downtown'},
-   theme:{sky:['#05031a','#1d0c46','#5b1d6e'], ground:['#13112a','#17142f'], road:['#2b2940','#302d47'], rumble:['#ff2d6f','#ece8ff'], fog:'#120d2c', lane:'#d8d4ea'},
+  // city: название города. scenery: city | desert | port | snow | industry (какие здания по краям).
+  // weather: clear | rain | snow | smoke. bld: цвета домов, win: цвета окон, sky2: цвет силуэта города вдали.
+  {id:'center', city:{ru:'Неоновый город', en:'Neon City'}, name:{ru:'Центр', en:'Downtown'}, scenery:'city', weather:'clear',
+   theme:{sky:['#05031a','#1d0c46','#5b1d6e'], ground:['#13112a','#17142f'], road:['#2b2940','#302d47'], rumble:['#ff2d6f','#ece8ff'], fog:'#120d2c', lane:'#d8d4ea',
+          bld:['#1a1632','#201a3a','#161428','#231c38'], win:['#ffd56b','#ffe9a8','#6fe3ff','#ff8fd0'], sky2:['#1e1842','#0e0b22']},
    signs:[['КАФЕ','CAFE','#ff2d6f'],['24/7','24/7','#19d3ff'],['ШИНЫ','TIRES','#ffd21f'],['ГАРАЖ','GARAGE','#2ee88a']],
    plan:[[50,50,50,0,15],[50,50,50,-4,0],[25,50,25,3,-15],[50,100,50,0,20],[25,25,25,-6,0],[25,25,25,6,0],[50,50,50,2,-20],[100,50,100,-3,15],[25,50,25,0,-15],[50,50,50,5,0],[25,25,25,-5,0],[50,80,50,0,0]]},
-  {id:'port', name:{ru:'Порт', en:'Harbor'},
-   theme:{sky:['#020d1a','#06304a','#0f6b7a'], ground:['#0b1a22','#0e2029'], road:['#22303a','#26353f'], rumble:['#ffb000','#1b1b1b'], fog:'#0a2230', lane:'#ffd36b'},
+  {id:'desert', city:{ru:'Мираж', en:'Mirage'}, name:{ru:'Бульвар казино', en:'Casino Strip'}, scenery:'desert', weather:'clear',
+   theme:{sky:['#140626','#5a1450','#ff7a4a'], ground:['#2a1424','#30172a'], road:['#3a2433','#412939'], rumble:['#ffd21f','#ff2d6f'], fog:'#4a1638', lane:'#ffe08a',
+          bld:['#3a1838','#45203f','#2f1430'], win:['#ffd56b','#ff8fd0','#ffe9a8'], sky2:['#5c2448','#2c0f2a']},
+   signs:[['КАЗИНО','CASINO','#ffd21f'],['МОТЕЛЬ','MOTEL','#ff2d6f'],['ЛАКИ 7','LUCKY 7','#2ee88a'],['ШОУ','SHOW','#19d3ff']],
+   plan:[[50,100,50,0,0],[25,50,25,4,10],[25,50,25,-4,-10],[50,100,50,0,0],[25,25,25,6,0],[25,25,25,-6,0],[50,50,50,2,15],[50,50,50,-2,-15],[25,50,25,5,0],[50,80,50,0,0]]},
+  {id:'port', city:{ru:'Гавань Бэй', en:'Harbor Bay'}, name:{ru:'Доки', en:'The Docks'}, scenery:'port', weather:'rain',
+   theme:{sky:['#020d1a','#06304a','#0f6b7a'], ground:['#0b1a22','#0e2029'], road:['#1c2a33','#203039'], rumble:['#ffb000','#1b1b1b'], fog:'#0a2230', lane:'#ffd36b',
+          bld:['#10232e','#132a36','#0d1e27'], win:['#ffd56b','#6fe3ff','#bfefff'], sky2:['#0f3446','#061722']},
    signs:[['ПОРТ','PORT','#19d3ff'],['ДОК 7','DOCK 7','#ffb000'],['СКЛАД','DEPOT','#2ee88a'],['РЫБА','FISH','#ff8fd0']],
    plan:[[50,100,50,0,0],[25,50,25,5,0],[25,50,25,-5,0],[50,50,50,3,10],[25,25,25,-6,-10],[50,100,50,0,0],[25,50,25,6,0],[50,50,50,-3,0],[25,25,25,4,10],[50,50,50,-4,-10],[50,100,50,0,0]]},
-  {id:'hills', name:{ru:'Холмы', en:'The Hills'},
-   theme:{sky:['#0a0420','#3a0d4a','#a8326e'], ground:['#160f26','#1a122d'], road:['#2d2438','#33293f'], rumble:['#ff8a1f','#f4e9ff'], fog:'#2a0d33', lane:'#f4e9ff'},
-   signs:[['МОТЕЛЬ','MOTEL','#b28cff'],['ТУРБО','TURBO','#ff8a1f'],['ВИД','VIEW','#ffd21f'],['КАФЕ','CAFE','#ff2d6f']],
+  {id:'hills', city:{ru:'Морозные холмы', en:'Frost Hills'}, name:{ru:'Горный серпантин', en:'Mountain Pass'}, scenery:'snow', weather:'snow',
+   theme:{sky:['#060b1e','#1b2f5a','#4f7bb0'], ground:['#c9d6ea','#d8e3f3'], road:['#3a4256','#41495e'], rumble:['#ff2d55','#ffffff'], fog:'#2c4470', lane:'#ffffff',
+          bld:['#2a3350','#323c5c','#252d48'], win:['#ffd56b','#ffe9a8','#bfefff'], sky2:['#2e4a78','#14223e']},
+   signs:[['ЛЫЖИ','SKI','#19d3ff'],['ГОРЯЧИЙ ЧАЙ','HOT TEA','#ff8a1f'],['ОТЕЛЬ','HOTEL','#ffd21f'],['ПИК','PEAK','#b28cff']],
    plan:[[25,50,25,0,40],[25,50,25,0,-40],[50,50,50,-4,30],[50,50,50,4,-30],[25,25,25,0,50],[25,25,25,0,-50],[50,100,50,-2,20],[25,50,25,5,-20],[25,50,25,-5,35],[50,50,50,0,-35],[50,80,50,0,0]]},
-  {id:'finale', name:{ru:'Логово Шершней', en:'Hornets\' Nest'},
-   theme:{sky:['#12020a','#3d0718','#8a1030'], ground:['#140810','#190a14'], road:['#2a1a22','#302028'], rumble:['#2ee88a','#0d0d0d'], fog:'#22060f', lane:'#2ee88a'},
+  {id:'finale', city:{ru:'Ржавый округ', en:'Rust District'}, name:{ru:'Логово Шершней', en:'Hornets\' Nest'}, scenery:'industry', weather:'smoke',
+   theme:{sky:['#12020a','#3d0718','#8a1030'], ground:['#140810','#190a14'], road:['#2a1a22','#302028'], rumble:['#2ee88a','#0d0d0d'], fog:'#22060f', lane:'#2ee88a',
+          bld:['#2a1018','#33141d','#220c13'], win:['#ff8a1f','#ffd56b','#ff5040'], sky2:['#3a0a18','#1a040b']},
    signs:[['ШЕРШНИ','HORNETS','#2ee88a'],['СТОП','STOP','#ff2d55'],['ЗОНА','ZONE','#ffd21f'],['24/7','24/7','#19d3ff']],
    plan:[[50,50,50,0,20],[25,25,25,-6,0],[25,25,25,6,-20],[50,100,50,0,30],[25,50,25,-5,-30],[25,50,25,5,0],[50,50,50,-3,25],[25,25,25,6,-25],[25,25,25,-6,0],[50,50,50,4,15],[50,100,50,0,-15],[50,80,50,0,0]]},
 ];
 
 // ---------- ПЕРСОНАЖИ ----------
 GAME.PEOPLE = {
-  mira:  {name:{ru:'Мира', en:'Mira'},   role:{ru:'механик', en:'mechanic'},          color:'#19d3ff'},
-  kobra: {name:{ru:'Кобра',en:'Cobra'},  role:{ru:'лидер «Шершней»', en:'Hornets leader'}, color:'#2ee88a'},
-  dj:    {name:{ru:'Диджей Лис', en:'DJ Fox'}, role:{ru:'ночное радио', en:'night radio'}, color:'#ff8a1f'},
+  // voice: как звучит голос браузера (pitch — высота, rate — скорость).
+  mira:  {name:{ru:'Мира', en:'Mira'},   role:{ru:'механик', en:'mechanic'},             color:'#19d3ff', voice:{pitch:1.25, rate:.92}},
+  kobra: {name:{ru:'Кобра',en:'Cobra'},  role:{ru:'лидер «Шершней»', en:'Hornets leader'}, color:'#2ee88a', voice:{pitch:.6, rate:.88}},
+  dj:    {name:{ru:'Curious Fox', en:'Curious Fox'}, role:{ru:'диджей ночного радио', en:'night radio DJ'}, color:'#ff8a1f', voice:{pitch:1.05, rate:1}},
 };
 
+// Бесплатный курс Curious Fox. Пусто = в игре написано «ссылка скоро».
+GAME.COURSE_URL = 'https://annsggh.github.io/english/en';
+// TikTok Curious Fox
+GAME.TIKTOK_URL = 'https://www.tiktok.com/@curious_fox_al';
+
 // ---------- ГЛАВЫ СЮЖЕТА ----------
-// goal — главное задание (нужно для следующей главы, даёт 1 звезду).
-// bonus — две дополнительные звезды. Типы целей: place (место не хуже N), kos (разбить N), combo (серия N подряд).
-// boss — главный соперник гонки. before/after — разговор до и после.
+// Реплики пишутся по-английски (en) с переводом (ru): игра учит английскому.
+// goal — главное задание (нужно для следующей главы, 1 звезда), bonus — ещё 2 звезды, квиз словаря — 4-я звезда.
+// Типы целей: place (место не хуже N), kos (разбить N), combo (серия N подряд).
+// words — «Словарь гонщика»: 5 фраз из реплик главы.
 GAME.SEASONS = [{id:1, name:{ru:'Сезон 1: Неоновый город', en:'Season 1: Neon City'}}];
 GAME.CHAPTERS = [
   {id:'s1c1', season:1, track:'center', title:{ru:'Первая ночь', en:'First Night'},
    goal:{type:'place', n:3}, bonus:[{type:'place', n:1},{type:'kos', n:1}],
-   before:[['mira',{ru:'Привет! Я Мира, у меня гараж на углу. Слышала, ты хочешь гонять по ночному городу?', en:'Hi! I\'m Mira, I run the garage on the corner. Heard you want to race the night city?'}],
-           ['mira',{ru:'Для начала просто доедь в тройке. Машина газует сама: рули и жми нитро.', en:'Start simple: finish in the top 3. The car drives itself, you steer and hit nitro.'}]],
-   after:[['mira',{ru:'Неплохо для первого раза! Кажется, тебя заметили «Шершни».', en:'Not bad for a first run! Looks like the Hornets noticed you.'}]]},
-  {id:'s1c2', season:1, track:'center', title:{ru:'Таран', en:'Takedown'},
+   before:[['mira',{en:'Hi! I\'m Mira. I fix cars in the garage on the corner. So you want to race the night city?', ru:'Привет! Я Мира. Чиню машины в гараже на углу. Значит, хочешь гонять по ночному городу?'}],
+           ['mira',{en:'You\'re a rookie, so start easy: finish in the top three. Just floor it and hit the nitro!', ru:'Ты новичок, так что начнём с простого: финишируй в тройке. Просто дави газ в пол и жми нитро!'}]],
+   after:[['mira',{en:'You\'ve got this! The Hornets are watching you now.', ru:'У тебя получается! Теперь за тобой следят «Шершни».'}]],
+   words:[['floor it','дави газ в пол'],['rookie','новичок'],['top three','первая тройка'],['hit the nitro','жми нитро'],['you\'ve got this','у тебя получится']]},
+  {id:'s1c2', season:1, track:'desert', title:{ru:'Таран', en:'Takedown'},
    goal:{type:'kos', n:2}, bonus:[{type:'place', n:1},{type:'combo', n:2}],
-   before:[['dj',{ru:'Это ночное радио! Говорят, «Шершни» толкают всех новичков с дороги.', en:'Night radio here! Word is the Hornets push every rookie off the road.'}],
-           ['mira',{ru:'Отвечай тем же. Включи нитро и врежься в соперника сзади — он разлетится!', en:'Push back. Turn on nitro and hit a rival from behind — they\'ll wreck!'}]],
-   after:[['kobra',{ru:'Кто разбивает моих ребят? Ну-ну. Посмотрим, как ты в порту поедешь.', en:'Who\'s wrecking my crew? Fine. Let\'s see how you drive at the harbor.'}]]},
-  {id:'s1c3', season:1, track:'port', title:{ru:'Порт', en:'Harbor'},
+   before:[['dj',{en:'Night radio, this is Curious Fox! Tonight we race in Mirage. Watch your back: the Hornets push rookies off the road.', ru:'Ночное радио, с вами Curious Fox! Сегодня гонка в Мираже. Берегись: «Шершни» сталкивают новичков с дороги.'}],
+           ['mira',{en:'Push back! Turn on the nitro and hit a rival from behind. That\'s a takedown!', ru:'Дай отпор! Включи нитро и врежься в соперника сзади. Это и есть таран!'}]],
+   after:[['kobra',{en:'Who\'s wrecking my crew? Pull over! No? Fine. See you in Harbor Bay.', ru:'Кто разбивает мою команду? Остановись у обочины! Нет? Ладно. Увидимся в Гавань Бэй.'}]],
+   words:[['watch your back','берегись, смотри в оба'],['push back','дать отпор'],['takedown','таран (выбить соперника)'],['wreck','разбить'],['pull over','остановиться у обочины']]},
+  {id:'s1c3', season:1, track:'port', title:{ru:'Ливень в гавани', en:'Harbor Rain'},
    goal:{type:'place', n:2}, bonus:[{type:'place', n:1},{type:'kos', n:3}],
-   before:[['kobra',{ru:'Хочешь в нашу лигу? Обгони моих ребят в порту. Финиш вторым — минимум.', en:'Want into our league? Beat my crew at the harbor. Second place, at least.'}]],
-   after:[['mira',{ru:'Кобра злится. Это хороший знак!', en:'Cobra is angry. That\'s a good sign!'}]]},
-  {id:'s1c4', season:1, track:'hills', title:{ru:'Холмы', en:'The Hills'},
+   before:[['kobra',{en:'Keep up with my crew in Harbor Bay. Finish second at least, or you\'re toast.', ru:'Не отставай от моей команды в Гавань Бэй. Финишируй хотя бы вторым, иначе тебе конец.'}],
+           ['dj',{en:'Heavy rain at the harbor tonight. Stay off the curb!', ru:'В гавани сегодня ливень. Держись подальше от обочины!'}]],
+   after:[['mira',{en:'Cobra is mad. That\'s a good sign!', ru:'Кобра злится. Это хороший знак!'}]],
+   words:[['keep up','не отставать'],['at least','хотя бы'],['you\'re toast','тебе конец'],['heavy rain','ливень'],['stay off the curb','держись подальше от обочины']]},
+  {id:'s1c4', season:1, track:'hills', title:{ru:'Морозные холмы', en:'Frost Hills'},
    goal:{type:'kos', n:4}, bonus:[{type:'place', n:1},{type:'combo', n:3}],
-   before:[['dj',{ru:'На холмах дорога прыгает вверх-вниз. За гребнем может ждать соперник!', en:'The hill road jumps up and down. A rival may wait behind every crest!'}],
-           ['mira',{ru:'Разбей четверых. Подряд — ещё лучше.', en:'Wreck four of them. In a row is even better.'}]],
-   after:[['kobra',{ru:'Хватит. Приезжай в наше логово. Один на один.', en:'Enough. Come to our nest. One on one.'}]]},
+   before:[['dj',{en:'Frost Hills: snow and a slippery road. A rival may wait behind every crest!', ru:'Морозные холмы: снег и скользкая дорога. За каждым гребнем может ждать соперник!'}],
+           ['mira',{en:'Wreck four of them. Three in a row is even better.', ru:'Разбей четверых. Три подряд — ещё лучше.'}]],
+   after:[['kobra',{en:'Enough! Come to the Rust District. One on one.', ru:'Хватит! Приезжай в Ржавый округ. Один на один.'}]],
+   words:[['slippery','скользкий'],['behind every crest','за каждым гребнем холма'],['in a row','подряд'],['enough','хватит'],['one on one','один на один']]},
   {id:'s1c5', season:1, track:'finale', title:{ru:'Босс: Кобра', en:'Boss: Cobra'}, boss:{name:{ru:'Кобра',en:'Cobra'}, body:'#1b1b1b', dark:'#000000', stripe:'#2ee88a', speed:11700},
    goal:{type:'place', n:1}, bonus:[{type:'kos', n:3},{type:'combo', n:2}],
-   before:[['kobra',{ru:'Один заезд. Победишь — эти улицы твои.', en:'One race. Win, and these streets are yours.'}],
-           ['mira',{ru:'Кобра очень быстрая. Подсказка: таран её тоже остановит!', en:'Cobra is very fast. Tip: a takedown stops her too!'}]],
-   after:[['kobra',{ru:'…Ладно. Ты быстрее. Пока что.', en:'…Fine. You\'re faster. For now.'}],
-          ['mira',{ru:'Сезон 1 пройден! Новые главы — уже скоро.', en:'Season 1 complete! New chapters are coming soon.'}]]},
+   before:[['kobra',{en:'One race. If you win, these streets are yours.', ru:'Одна гонка. Если победишь, эти улицы твои.'}],
+           ['mira',{en:'Cobra is the boss, and she is fast. But a takedown can stop her too!', ru:'Кобра — босс, и она быстрая. Но таран остановит и её!'}]],
+   after:[['kobra',{en:'Okay... You\'re faster. For now.', ru:'Ладно... Ты быстрее. Пока что.'}],
+          ['mira',{en:'You nailed it! Season one is done. New chapters are coming soon.', ru:'Блестяще! Первый сезон пройден. Новые главы уже скоро.'}]],
+   words:[['these streets are yours','эти улицы твои'],['boss','босс, главный'],['for now','пока что'],['you nailed it','блестяще, получилось!'],['coming soon','скоро']]},
 ];
+
+// ---------- ПЕРЕВОД СЛОВ ПО НАЖАТИЮ ----------
+// Каждое слово из английских реплик. Новое слово в новой главе — добавь сюда.
+GAME.GLOSSARY = {
+  "i":"я","hi":"привет","i'm":"я (есть)","mira":"Мира","fix":"чинить","cars":"машины","car":"машина","in":"в","the":"(артикль)","garage":"гараж","on":"на","corner":"угол","so":"значит; так","you":"ты, вы","want":"хотеть","to":"к; чтобы","race":"гонка; гонять","night":"ночь, ночной","city":"город",
+  "you're":"ты (есть)","a":"(артикль)","rookie":"новичок","start":"начинать","easy":"легко","finish":"финишировать; финиш","top":"верх, лучший","three":"три","just":"просто","floor":"пол; давить в пол","it":"это, его","and":"и","hit":"ударить; нажать","nitro":"нитро",
+  "you've":"ты (уже)","got":"получил","this":"это","hornets":"шершни","are":"(есть)","watching":"следят","now":"теперь, сейчас",
+  "radio":"радио","is":"(есть)","curious":"любопытный","fox":"лис","tonight":"сегодня вечером","we":"мы","mirage":"Мираж","watch":"смотреть; следить","your":"твой","back":"спина; назад","push":"толкать","rookies":"новички","off":"с, прочь","road":"дорога",
+  "turn":"включить; поворот","rival":"соперник","from":"из, от","behind":"сзади, позади","that's":"это (есть)","takedown":"таран",
+  "who's":"кто","wrecking":"разбивает","my":"мой","crew":"команда","pull":"тянуть","over":"над; на обочину","no":"нет","fine":"ладно","see":"видеть","harbor":"гавань","bay":"залив",
+  "keep":"держать(ся)","up":"вверх","with":"с","second":"второй","at":"в, на","least":"наименьший","or":"или","toast":"тост; «конец»","heavy":"тяжёлый, сильный","rain":"дождь","stay":"оставаться","curb":"обочина, бордюр",
+  "cobra":"Кобра","mad":"злой","good":"хороший","sign":"знак",
+  "frost":"мороз","hills":"холмы","snow":"снег","slippery":"скользкий","may":"может","wait":"ждать","every":"каждый","crest":"гребень, вершина","wreck":"разбить","four":"четыре","of":"из","them":"их","row":"ряд","even":"даже","better":"лучше",
+  "enough":"хватит","come":"приезжай, приходи","rust":"ржавчина","district":"район, округ","one":"один",
+  "if":"если","win":"победить","these":"эти","streets":"улицы","yours":"твои","boss":"босс","she":"она","fast":"быстрый","but":"но","can":"может","stop":"остановить","her":"её","too":"тоже",
+  "okay":"ладно","faster":"быстрее","for":"для; пока","nailed":"«прибил», справился","season":"сезон","done":"сделано","new":"новый","chapters":"главы","coming":"приходят","soon":"скоро"
+};
+
 GAME.SOON = {ru:'Сезон 2 «Порт в огнях» — скоро!', en:'Season 2 "Harbor Lights" — coming soon!'};
 
 // ---------- ТЕКСТЫ ИНТЕРФЕЙСА ----------
@@ -105,7 +149,7 @@ GAME.TEXT = {
       hintBumpKey:'Без нитро удар тормозит. Держи ПРОБЕЛ и тарань!', hintBumpTouch:'Без нитро удар тормозит. Жми НИТРО и тарань!',
       resPlace:'Место', of:'из', resKos:'Разбито машин', resScore:'Очки', best:'Лучший счёт: ', record:' — рекорд!', scoreHelp:'За 1-е место +500 очков, за каждый таран +100 (подряд — ×2, ×3…).',
       goalDone:'Задание выполнено!', goalFail:'Задание не выполнено. Попробуй ещё раз!', g_place:n=>n===1?'Займи 1-е место':'Финишируй не ниже '+n+'-го места', g_kos:n=>'Разбей машин: '+n, g_combo:n=>'Разбей '+n+' подряд (за 8 секунд)',
-      goal:'Задание', bonus:'Бонус', install:'Установить на телефон', chooseTrack:'Выбери трассу', lang:'English', kmh:'км/ч', unlockCar:'Новая машина в гараже: ', boss:'БОСС'},
+      goal:'Задание', bonus:'Бонус', install:'Установить на телефон', chooseTrack:'Выбери трассу', lang:'English', kmh:'км/ч', w_rain:'дождь', translate:'Перевод', voice:'Голос', dict:'Словарь гонщика', quiz:'Пройти квиз', quizQ:'Что значит:', quizDone:'Все ответы верны! +1 звезда в гараж', quizRepeat:'Квиз уже пройден, звезда у тебя', quizWrong:'Не совсем. Попробуй ещё раз!', radio:'Ночное радио', phraseDay:'Фраза дня', course:'Бесплатный курс английского от Curious Fox', courseSoon:'Курс Curious Fox — ссылка скоро', tapHint:'Нажми на слово: перевод и произношение', listen:'Слушать', dictEmpty:'Пройди первую главу, и здесь появятся фразы.', qOf:'Вопрос ', dictStar:'Звезда за квиз',  w_snow:'снег, скользко!', w_smoke:'дым', w_clear:'ясно', unlockCar:'Новая машина в гараже: ', boss:'БОСС'},
   en:{title:'Night Racers', story:'Story', quick:'Quick race', garage:'Garage', back:'Back', play:'Race!', next:'Next', again:'Retry', menu:'Menu',
       tagline:'Neon city. Nitro. Takedowns. Beat everyone to the finish!', news:'What\'s new', locked:'Locked', needStars:'Stars needed: ', stars:'Stars',
       chosen:'Selected', choose:'Select', howTitle:'How to play', howLead:'The car drives itself. Beat 5 rivals and be first to the finish!',
@@ -119,5 +163,5 @@ GAME.TEXT = {
       hintBumpKey:'Without nitro a hit slows you. Hold SPACE and ram!', hintBumpTouch:'Without nitro a hit slows you. Press NITRO and ram!',
       resPlace:'Place', of:'of', resKos:'Cars wrecked', resScore:'Score', best:'Best score: ', record:' — new record!', scoreHelp:'1st place +500 points, each takedown +100 (in a row ×2, ×3…).',
       goalDone:'Goal complete!', goalFail:'Goal not met. Try again!', g_place:n=>n===1?'Finish 1st':'Finish in the top '+n, g_kos:n=>'Wreck '+n+(n===1?' car':' cars'), g_combo:n=>'Wreck '+n+' in a row (within 8 s)',
-      goal:'Goal', bonus:'Bonus', install:'Install on phone', chooseTrack:'Choose a track', lang:'Русский', kmh:'km/h', unlockCar:'New car in the garage: ', boss:'BOSS'},
+      goal:'Goal', bonus:'Bonus', install:'Install on phone', chooseTrack:'Choose a track', lang:'Русский', kmh:'km/h', w_rain:'rain', translate:'Translation', voice:'Voice', dict:'Racer\'s Dictionary', quiz:'Take the quiz', quizQ:'What does it mean:', quizDone:'All correct! +1 garage star', quizRepeat:'Quiz done, the star is yours', quizWrong:'Not quite. Try again!', radio:'Night radio', phraseDay:'Phrase of the day', course:'Free English course by Curious Fox', courseSoon:'Curious Fox course — link coming soon', tapHint:'Tap a word to hear it', listen:'Listen', dictEmpty:'Finish the first chapter to see phrases here.', qOf:'Question ', dictStar:'Quiz star',  w_snow:'snow, slippery!', w_smoke:'smoke', w_clear:'clear night', unlockCar:'New car in the garage: ', boss:'BOSS'},
 };
