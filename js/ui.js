@@ -259,6 +259,11 @@ function renderQuick(){
 (function(){const box=$('phrase'),hint=$('hint'),pause=$('pause');let order=null,cur=null,next=8,shown=0,lastWord=-99,clock=0;const keyT={};
   const PRIO={go:1,takedown:1,combo:1,win:1,finish:1};
   const on=()=>document.body.classList.contains('racing')&&!pause.classList.contains('show')&&save.cards!==false;
+  // Фразы уроков: в главе — из уроков этой главы, в свободном заезде и заезде дня — из всех связанных уроков.
+  let lessonTurn=false;const lpIdx={};
+  function lessonPick(){const LP=GAME.LESSON_PHRASES||{};const c=chapterIdx>=0?GAME.CHAPTERS[chapterIdx]:null;
+    let ns=(c&&c.lessons||Object.keys(LP).map(Number)).filter(n=>LP[n]&&LP[n].length);if(!ns.length)return null;
+    const n=ns[Math.floor(Math.random()*ns.length)];const i=lpIdx[n]=((lpIdx[n]??-1)+1)%LP[n].length;return {n,item:LP[n][i]}}
   function pick(){const L=GAME.EVERYDAY||[];if(!L.length)return null;
     if(!order||order.length!==L.length){order=shuffle(L.map((x,i)=>i))}save.ph=((save.ph|0)+1)%L.length;store();return L[order[save.ph]]}
   function card(item,label,dur){cur=item;const tx=window.LANG==='en'?'':GAME.trans(item.en,item.ru);
@@ -273,7 +278,8 @@ function renderQuick(){
     if(!on()){if(document.body.classList.contains('racing')&&save.cards!==false&&/^(over|done)$/.test(Race.state)&&shown>0){shown-=dt;return}
       box.classList.remove('on');shown=0;if(!document.body.classList.contains('racing'))next=8;return}
     if(shown>0){shown-=dt;if(shown<=0)box.classList.remove('on');return}
-    next-=dt;if(next<=0){if(hint.classList.contains('on')){next=1.5;return}card(pick(),T('everyday'),7);next=20}},250)})();
+    next-=dt;if(next<=0){if(hint.classList.contains('on')){next=1.5;return}const lp=lessonPick();lessonTurn=!lessonTurn;
+      if(lp&&lessonTurn)card(lp.item,lessonLabel(lp.n).replace(' →',''),7);else card(pick(),T('everyday'),7);next=16}},250)})();
 
 // ---------- настройки: карточки фраз и перенос прогресса ----------
 const CODE_PREFIX='CFR1-';
@@ -309,8 +315,18 @@ $('setIn').addEventListener('input',()=>{importArmed=false;$('setImport').textCo
 
 // ---------- установка как приложение ----------
 let installEvt=null;
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone===true;
+// Кнопка «Установить» видна всегда вне установленной игры. Есть системное окно — показываем его, нет — подсказку под браузер.
+if(!standalone()&&/^https?:$/.test(location.protocol))$('bInstall').hidden=false;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;$('bInstall').hidden=false});
-$('bInstall').addEventListener('click',async()=>{if(!installEvt)return;installEvt.prompt();try{await installEvt.userChoice}catch(e){}installEvt=null;$('bInstall').hidden=true});
+addEventListener('appinstalled',()=>{installEvt=null;$('bInstall').hidden=true;$('installHelp').hidden=true});
+function installHelp(){const ua=navigator.userAgent;const L=[];
+  if(/iPhone|iPad|iPod/.test(ua))L.push(T('instIos'));else if(/SamsungBrowser/.test(ua))L.push(T('instSamsung'));else if(/YaBrowser|YaApp/.test(ua))L.push(T('instYandex'));else L.push(T('instChrome'));
+  if(/; wv\)|Telegram|Instagram|FBAN|FBAV|Line\/|VK|Claude/i.test(ua))L.unshift(T('instInApp')+' annsggh.github.io/night-racers');
+  if(!/iPhone|iPad|iPod/.test(ua))L.push(T('instAlready'));return L.join('\n\n')}
+$('bInstall').addEventListener('click',async()=>{const h=$('installHelp');
+  if(installEvt){installEvt.prompt();try{const c=await installEvt.userChoice;if(c&&c.outcome==='accepted')$('bInstall').hidden=true}catch(e){}installEvt=null;return}
+  h.textContent=installHelp();h.hidden=!h.hidden});
 // Обновления: новая версия ставится сама, прогресс (localStorage) остаётся.
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(e){}
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){try{
