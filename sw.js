@@ -8,6 +8,6 @@ self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Pr
 // Сначала сеть (чтобы обновления приходили сразу), без сети — из кэша.
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
-  e.respondWith(fetch(e.request).then(r => { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)).catch(()=>{}); return r; })
+  e.respondWith(fetch(e.request, {cache: 'no-cache'}).then(r => { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)).catch(()=>{}); return r; })
     .catch(() => caches.match(e.request, {ignoreSearch: true})));
 });
