@@ -7,10 +7,11 @@
 // ============================================================
 window.GAME = {};
 
-GAME.VERSION = '1.9.1';
+GAME.VERSION = '1.9.2';
 
 // Что нового: показывается в меню. Новое сверху.
 GAME.NEWS = [
+  {v:'1.9.2', ru:'Игра сама проверяет новую версию и обновляется, даже если телефон держал старую копию.', en:'The game now checks for a new version by itself and updates even if the phone kept an old copy.'},
   {v:'1.9.1', ru:'В «Настройках» видна версия игры и есть кнопка «Проверить звук», которая показывает, что работает. Мотор лучше слышно в динамике телефона.', en:'Settings now show the game version and have a Test sound button that tells you what works. The engine is easier to hear on phone speakers.'},
   {v:'1.9.0', ru:'Английский на ходу: во время гонки Curious Fox говорит короткие фразы по-английски (таран, нитро, обгон, финиш), а на экране перевод.', en:'English on the go: during a race Curious Fox says short English phrases out loud (takedown, nitro, overtake, finish), and you see the translation on screen.'},
   {v:'1.8.1', ru:'Починили звук на телефонах: в установленной игре снова работают звук и голоса, даже в беззвучном режиме iPhone.', en:'Sound fix for phones: sound and voices now work in the installed app, even in silent mode on iPhone.'},

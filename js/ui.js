@@ -331,8 +331,15 @@ show('sMenu');
 function deepLink(){try{const q=new URLSearchParams(location.search);const h=/^#chapter-(\d+)$/.exec(location.hash);
   const lang=q.get('lang');if(lang&&GAME.LANGS.some(l=>l[0]===lang)&&lang!==window.LANG){window.LANG=save.lang=lang;store();applyLang();renderRadio()}
   const n=parseInt(q.get('chapter')||(h&&h[1])||'',10);
-  if(q.has('chapter')||q.has('lang')||h)history.replaceState(null,'',location.pathname);
+  if(q.has('chapter')||q.has('lang')||q.has('r')||h)history.replaceState(null,'',location.pathname);
   if(n>=1&&n<=GAME.CHAPTERS.length&&Race.state!=='race'&&Race.state!=='count')openChapter(n-1)}catch(e){}}
 deepLink();addEventListener('hashchange',deepLink);
+// Самопроверка версии: браузер/телефон может держать старую страницу в кэше. Узнаём свежую версию
+// на сервере и один раз перезагружаемся по новому адресу (?r=версия обходит кэш). Гонку не прерываем.
+(function freshCheck(){if(!/^https?:$/.test(location.protocol)||!navigator.onLine)return;
+  fetch('index.html?fresh='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(h=>{const m=/content\.js\?v=([\d.]+)/.exec(h);if(!m||m[1]===GAME.VERSION)return;
+    let tried='';try{tried=sessionStorage.getItem('cfr-fresh')||''}catch(e){}if(tried===m[1])return;try{sessionStorage.setItem('cfr-fresh',m[1])}catch(e){}
+    const go=()=>location.replace(location.pathname+'?r='+encodeURIComponent(m[1])+location.hash);
+    if(cur==='sMenu'&&Race.state==='menu')go();else{const t=setInterval(()=>{if(cur==='sMenu'&&Race.state==='menu'){clearInterval(t);go()}},1000)}}).catch(()=>{})})();
 window.__ui={save,show};
 })();

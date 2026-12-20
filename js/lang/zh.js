@@ -15,6 +15,7 @@ text:{sndTitle:'声音', sndTest:'测试声音', version:'版本', sndUnmuted:'�
   goalDone:'任务完成！', goalFail:'任务失败。再试一次！', g_place:n=>n===1?'获得第 1 名':'进入前 '+n+' 名', g_kos:n=>'撞毁 '+n+' 辆车', g_combo:n=>'连续撞毁 '+n+' 辆（8 秒内）',
   goal:'任务', bonus:'奖励', install:'安装到手机', chooseTrack:'选择赛道', lang:'语言', kmh:'公里/时', w_rain:'下雨', translate:'翻译', voice:'语音', dict:'赛车手词典', quiz:'做小测验', quizQ:'这是什么意思：', quizDone:'全部正确！车库 +1 星', quizRepeat:'测验已完成，星星归你了', quizWrong:'不太对。再试一次！', radio:'深夜电台', phraseDay:'每日一句', course:'Curious Fox 免费英语课', courseSoon:'Curious Fox 课程：链接即将上线', tapHint:'点一下单词：看翻译、听发音', spd:'速度', accel:'加速', everyday:'日常英语', listen:'听', dictEmpty:'完成第一章，这里就会出现短语。', qOf:'问题 ', dictStar:'测验之星', w_snow:'下雪，路滑！', w_smoke:'烟雾', w_clear:'晴朗的夜晚', unlockCar:'车库里有新车：', boss:'BOSS'},
 t:{
+  'The game now checks for a new version by itself and updates even if the phone kept an old copy.':'游戏现在会自己检查新版本并更新，即使手机里还留着旧版本也一样。',
   'Settings now show the game version and have a Test sound button that tells you what works. The engine is easier to hear on phone speakers.':'设置里现在能看到游戏版本，还有“测试声音”按钮，告诉你哪些正常。手机扬声器里也更容易听到引擎声。',
   'English on the go: during a race Curious Fox says short English phrases out loud (takedown, nitro, overtake, finish), and you see the translation on screen.':'边开边学英语：比赛中 Curious Fox 会大声说简短的英语（撞车、氮气、超车、冲线），屏幕上显示翻译。',
   "Let's go!":'出发！',
