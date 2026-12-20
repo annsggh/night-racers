@@ -15,6 +15,7 @@ text:{daily:'每日赛', daysW:'天连续', repeat:'跟读', listening:'正在�
   goalDone:'任务完成！', goalFail:'任务失败。再试一次！', g_place:n=>n===1?'获得第 1 名':'进入前 '+n+' 名', g_kos:n=>'撞毁 '+n+' 辆车', g_combo:n=>'连续撞毁 '+n+' 辆（8 秒内）',
   goal:'任务', bonus:'奖励', install:'安装到手机', chooseTrack:'选择赛道', lang:'语言', kmh:'公里/时', w_rain:'下雨', translate:'翻译', voice:'语音', dict:'赛车手词典', quiz:'做小测验', quizQ:'这是什么意思：', quizDone:'全部正确！车库 +1 星', quizRepeat:'测验已完成，星星归你了', quizWrong:'不太对。再试一次！', radio:'深夜电台', phraseDay:'每日一句', course:'Curious Fox 免费英语课', courseSoon:'Curious Fox 课程：链接即将上线', tapHint:'点一下单词：看翻译、听发音', spd:'速度', accel:'加速', everyday:'日常英语', listen:'听', dictEmpty:'完成第一章，这里就会出现短语。', qOf:'问题 ', dictStar:'测验之星', w_snow:'下雪，路滑！', w_smoke:'烟雾', w_clear:'晴朗的夜晚', unlockCar:'车库里有新车：', boss:'BOSS'},
 t:{
+  'Fox':'狐狸', 'Curious Fox\'s own car. Race the Daily 7 days in a row.':'Curious Fox 的专属赛车。连续 7 天参加每日赛。', 'Race clips for TikTok, the Daily Race with streak rewards, and Repeat after Mira with your microphone.':'TikTok 比赛短视频、带连续奖励的每日赛，以及用麦克风跟读 Mira。',
   'During races Curious Fox shows everyday English phrases. Tap the card to hear one.':'比赛时 Curious Fox 会显示日常英语句子。点一下卡片就能听到。',
   "New name: Curious Fox Racing! The Racer's Dictionary is open from the start, and updates arrive on their own with your progress kept.":'新名字：Curious Fox 赛车！赛车手词典从一开始就开放，游戏会自动更新，进度不会丢失。',
   "Learn English: spoken lines, tap-to-hear words, the Racer's Dictionary quiz and Curious Fox radio.":'学英语：对话朗读、点词听发音、赛车手词典小测验和 Curious Fox 电台。',
