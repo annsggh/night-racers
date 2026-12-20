@@ -14,7 +14,7 @@ addEventListener('resize',resize);resize();
 // ---------- постоянные ----------
 const SEG=200,ROAD=2000,RUMBLE=3,DRAW=250,CAMH=1000,DEPTH=1/Math.tan(50*Math.PI/180),PZ=CAMH*DEPTH;
 const BRK=-12000,DEC=-2600,OFFDEC=-9000,OFFLIM=3600,CENT=0.3,CARW=640;
-let MAXS=11000,NITROS=16500,ACC=2600,RAM=false;
+let MAXS=11000,NITROS=16500,ACC=2600,RAM=false,GLOW=null;
 const TOUCH=matchMedia('(pointer:coarse)').matches;
 const lerp=(a,b,p)=>a+(b-a)*p, rnd=(a,b)=>a+Math.random()*(b-a), clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const easeIn=(a,b,p)=>a+(b-a)*p*p, easeIO=(a,b,p)=>a+(b-a)*(-Math.cos(p*Math.PI)/2+.5);
@@ -169,10 +169,10 @@ function say(text,d=1.2){msg.textContent=text;msg.classList.add('on');msgT=d}
 function tell(text,d=4){hint.textContent=text;hint.classList.add('on');hintT=d}
 
 // ---------- звук ----------
-let AC=null,eng=null,engG=null;
+let AC=null,eng=null,engG=null,OUT=null,OUTS=null;
 const muted=()=>!!window.MUTED;
-function audio(){if(AC){if(AC.state==='suspended')AC.resume();return}try{AC=new (window.AudioContext||window.webkitAudioContext)();eng=AC.createOscillator();eng.type='sawtooth';const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=700;engG=AC.createGain();engG.gain.value=0;eng.connect(f);f.connect(engG);engG.connect(AC.destination);eng.start()}catch(e){AC=null}}
-function beep(fr,d,type='square',v=.12,delay=0){if(!AC||muted())return;const o=AC.createOscillator(),g=AC.createGain(),s=AC.currentTime+delay;o.type=type;o.frequency.value=fr;g.gain.setValueAtTime(v,s);g.gain.exponentialRampToValueAtTime(.001,s+d);o.connect(g);g.connect(AC.destination);o.start(s);o.stop(s+d+.02)}
+function audio(){if(AC){if(AC.state==='suspended')AC.resume();return}try{AC=new (window.AudioContext||window.webkitAudioContext)();eng=AC.createOscillator();eng.type='sawtooth';const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=700;engG=AC.createGain();engG.gain.value=0;OUT=AC.createGain();OUT.connect(AC.destination);try{OUTS=AC.createMediaStreamDestination();OUT.connect(OUTS)}catch(e){}eng.connect(f);f.connect(engG);engG.connect(OUT);eng.start()}catch(e){AC=null}}
+function beep(fr,d,type='square',v=.12,delay=0){if(!AC||muted())return;const o=AC.createOscillator(),g=AC.createGain(),s=AC.currentTime+delay;o.type=type;o.frequency.value=fr;g.gain.setValueAtTime(v,s);g.gain.exponentialRampToValueAtTime(.001,s+d);o.connect(g);g.connect(OUT||AC.destination);o.start(s);o.stop(s+d+.02)}
 
 // ---------- управление ----------
 const KEYMAP={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowDown:'brake',KeyS:'brake',Space:'nitro',ShiftLeft:'nitro',ShiftRight:'nitro'};
@@ -187,9 +187,35 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&(state==='
 document.querySelectorAll('#touch button').forEach(b=>{const k=b.dataset.k;
   const on=e=>{e.preventDefault();K[k]=1;audio()},off=e=>{e.preventDefault();K[k]=0};
   b.addEventListener('pointerdown',on);['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,off));});
-function togglePause(force){if(state!=='race'&&state!=='count'&&!paused)return;if(force===true&&paused)return;paused=!paused;$('pause').classList.toggle('show',paused);if(paused&&engG)engG.gain.value=0}
+function togglePause(force){if(state!=='race'&&state!=='count'&&!paused)return;if(force===true&&paused)return;paused=!paused;$('pause').classList.toggle('show',paused);try{if(rec){paused?rec.pause():rec.resume()}}catch(e){}if(paused&&engG)engG.gain.value=0}
 $('resume').addEventListener('click',()=>togglePause());
 $('pauseBtn').addEventListener('click',()=>togglePause());
+
+// ---------- клип заезда (вертикальное видео 720x1280) ----------
+let rec=null,recChunks=[],recCv=null,recCtx=null,recInfo=null,recBanner='',recBannerT=0;
+function recStart(info){rec=null;if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)return;
+  try{recCv=recCv||document.createElement('canvas');recCv.width=720;recCv.height=1280;recCtx=recCv.getContext('2d');recInfo=info||{};
+    const tracks=[...recCv.captureStream(30).getVideoTracks()];if(OUTS)tracks.push(...OUTS.stream.getAudioTracks());
+    const types=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
+    const mt=types.find(t=>{try{return MediaRecorder.isTypeSupported(t)}catch(e){return false}})||'';
+    rec=new MediaRecorder(new MediaStream(tracks),mt?{mimeType:mt,videoBitsPerSecond:3000000}:{});recChunks=[];rec.ondataavailable=e=>{if(e.data&&e.data.size)recChunks.push(e.data)};rec.start(1000)}catch(e){rec=null}}
+function recStop(){return new Promise(res=>{const r=rec;rec=null;if(!r||r.state==='inactive')return res(null);r.onstop=()=>{const type=(r.mimeType||'video/webm').split(';')[0];res(recChunks.length?new Blob(recChunks,{type}):null)};try{r.stop()}catch(e){res(null)}})}
+function recFrame(){if(!rec||rec.state!=='recording')return;const g=recCtx,info=recInfo;
+  const bg=g.createLinearGradient(0,0,0,1280);bg.addColorStop(0,'#07051a');bg.addColorStop(1,'#1d0c46');g.fillStyle=bg;g.fillRect(0,0,720,1280);
+  const cw=Math.min(W,H*.8),sx=(W-cw)/2,dh=Math.min(740,720*H/cw);g.drawImage(cv,sx,0,cw,H*(dh/(720*H/cw)),0,190,720,dh);
+  g.textAlign='center';g.fillStyle='#ffd21f';g.font='58px "Russo One",sans-serif';g.fillText('CURIOUS FOX RACING',360,90);
+  g.fillStyle='#f4f1ff';g.font='30px Rubik,sans-serif';g.fillText(info.city||'',360,145);
+  g.textAlign='left';g.fillStyle='rgba(8,6,26,.7)';g.fillRect(20,210,250,110);g.fillStyle='#ffd21f';g.font='64px "Russo One",sans-serif';g.fillText(place+'/6',36,290);
+  g.fillStyle='rgba(8,6,26,.7)';g.fillRect(450,210,250,110);g.fillStyle='#ff8a1f';g.font='26px "Russo One",sans-serif';g.fillText('TAKEDOWNS',466,252);g.font='50px "Russo One",sans-serif';g.fillText(String(kos),466,305);
+  g.textAlign='center';
+  if(msgT>0&&msg.textContent){g.font='86px "Russo One",sans-serif';g.lineWidth=10;g.strokeStyle='#140f30';g.strokeText(msg.textContent,360,640);g.fillStyle='#fff';g.fillText(msg.textContent,360,640)}
+  const y0=190+dh+20;g.fillStyle='rgba(255,138,31,.16)';g.fillRect(30,y0,660,1280-y0-90);g.strokeStyle='#ff8a1f';g.lineWidth=4;g.strokeRect(30,y0,660,1280-y0-90);
+  g.fillStyle='#ffb36b';g.font='28px Rubik,sans-serif';g.fillText('Phrase of the day',360,y0+46);
+  g.fillStyle='#19d3ff';let fs=64;g.font=fs+'px "Russo One",sans-serif';while(g.measureText(info.phrase||'').width>620&&fs>30){fs-=4;g.font=fs+'px "Russo One",sans-serif'}g.fillText(info.phrase||'',360,y0+46+fs+10);
+  if(info.meaning){g.fillStyle='#f4f1ff';g.font='30px Rubik,sans-serif';g.fillText(info.meaning,360,y0+46+fs+60)}
+  g.fillStyle='#f4f1ff';g.font='34px "Russo One",sans-serif';g.fillText(info.tag||'@curious_fox_al',360,1240);
+  if(recBannerT>0){g.fillStyle='rgba(8,6,26,.85)';g.fillRect(0,520,720,240);g.fillStyle='#ffd21f';g.font='72px "Russo One",sans-serif';g.fillText(recBanner,360,630);g.fillStyle='#fff';g.font='36px Rubik,sans-serif';g.fillText(kos+' takedowns · '+fmt(doneAt),360,700)}
+}
 
 // ---------- логика ----------
 function fmt(s){const m=Math.floor(s/60),r=s-m*60;return m+':'+(r<10?'0':'')+r.toFixed(1)}
@@ -227,9 +253,9 @@ function update(dt){
       if(hit&&(nitroOn||RAM||speed>r.speed+1800)){takedown(r);continue}
       if(hit){speed=r.speed*.72;px+=px<r.off?-.18:.18;shake=.35;beep(70,.25,"sawtooth",.2);if(t>4)tell(T(TOUCH?'hintBumpTouch':'hintBumpKey'),2.5)}
       if(d<0&&d>-SEG*1.2&&Math.abs(r.off-px)<.5&&r.speed>speed){r.speed=speed*.95}}
-    if(pos+PZ>=FINZ){state='done';doneAt=t;finT=1.4;score+=[500,300,200,100,50,0][place-1];say(place===1?T('win'):T('fin'),1.6);beep(660,.15);beep(880,.15,'square',.12,.15);beep(1320,.4,'square',.12,.3)}
+    if(pos+PZ>=FINZ){state='done';doneAt=t;finT=1.4;score+=[500,300,200,100,50,0][place-1];say(place===1?T('win'):T('fin'),1.6);recBanner=place===1?'1ST PLACE!':'#'+place+' FINISH';recBannerT=9;beep(660,.15);beep(880,.15,'square',.12,.15);beep(1320,.4,'square',.12,.3)}
   } else if(state==='done'||state==='over'){speed=Math.max(0,speed+BRK*.35*dt);px+=(clamp(px,-.6,.6)-px)*dt;finT-=dt;
-    if(state==='done'&&finT<=0){state='over';onFinish&&onFinish({place,time:doneAt,kos,score,maxCombo})}}
+    if(state==='done'&&finT<=0){state='over';const clip=recStop();onFinish&&onFinish({place,time:doneAt,kos,score,maxCombo,clip})}}
   px=clamp(px,-1.7,1.7);speed=clamp(speed,0,NITROS);
   pos+=speed*dt;
   const progP=(pos+PZ)/FINZ,live=state==='race'||state==='done'||state==='over';
@@ -248,7 +274,7 @@ function update(dt){
   if(state==='menu'){speed=MAXS*.45;if(pos>FINZ-SEG*60)pos=0;px=Math.sin(performance.now()/2500)*.3}
   skyOff=(skyOff+.0014*pseg.curve*speed*dt/SEG+10)%1;
   const want=state==='race'?(K.left?-1:0)+(K.right?1:0):0;tilt+=(want-tilt)*Math.min(1,dt*8);
-  shake=Math.max(0,shake-dt);
+  shake=Math.max(0,shake-dt);if(recBannerT>0&&state!=='race')recBannerT-=dt;
   if(msgT>0){msgT-=dt;if(msgT<=0)msg.classList.remove('on')}
   if(hintT>0){hintT-=dt;if(hintT<=0)hint.classList.remove('on')}
   if(AC&&eng){const on=!muted()&&!paused&&(state==='race'||state==='done'||state==='count');eng.frequency.setTargetAtTime(45+speed/MAXS*110+(nitroOn?35:0),AC.currentTime,.06);engG.gain.setTargetAtTime(on?.05:0,AC.currentTime,.1)}
@@ -300,6 +326,7 @@ function drawPlayer(pseg,pp,nitroOn){
   ctx.restore();
   ctx.save();ctx.translate(x,y);ctx.rotate(tilt*.05);
   if(nitroOn){ctx.globalCompositeOperation='lighter';for(const ex of[-50,50]){const fx=ex/240*dw,fy=-24/140*dh,r=dw*rnd(.06,.11);const fg=ctx.createRadialGradient(fx,fy,1,fx,fy,r);fg.addColorStop(0,'rgba(255,255,255,1)');fg.addColorStop(.35,'rgba(25,211,255,.9)');fg.addColorStop(1,'rgba(120,60,255,0)');ctx.fillStyle=fg;ctx.fillRect(fx-r,fy-r,r*2,r*2)}ctx.globalCompositeOperation='source-over'}
+  if(GLOW){ctx.save();ctx.globalCompositeOperation='lighter';const gg=ctx.createRadialGradient(0,-dh*.04,2,0,-dh*.04,dw*.62);gg.addColorStop(0,GLOW);gg.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=gg;ctx.scale(1,.22);ctx.fillRect(-dw*.7,-dh*.04/.22-dw*.62,dw*1.4,dw*1.24);ctx.restore()}
   ctx.drawImage(PLAYER,-dw/2,-dh,dw,dh);
   if(nitroOn){ctx.globalCompositeOperation='lighter';for(const ex of[-50,50]){const fx=ex/240*dw,fy=-24/140*dh,r=dw*rnd(.03,.05);ctx.fillStyle='rgba(180,240,255,.9)';ctx.beginPath();ctx.arc(fx,fy,r,0,7);ctx.fill()}}
   ctx.restore();
@@ -345,7 +372,7 @@ let last=performance.now(),acc=0,nOn=false;const STEP=1/60;
 function frame(now){
   const dt=Math.min(.1,(now-last)/1000);last=now;
   if(!paused){acc+=dt;while(acc>=STEP){nOn=update(STEP);acc-=STEP}}
-  render(nOn&&!paused);drawWeather(paused?0:dt);fx();hud();
+  render(nOn&&!paused);drawWeather(paused?0:dt);fx();hud();if(!paused)recFrame();
   requestAnimationFrame(frame);
 }
 function trackById(id){return GAME.TRACKS.find(x=>x.id===id)||GAME.TRACKS[0]}
@@ -355,11 +382,11 @@ const api={
   menu(trackId,car){state='menu';paused=false;$('pause').classList.remove('show');document.body.classList.remove('racing');rivals=[];if(car)setCar(car);
     const tk=trackById(trackId);if(builtTrack!==tk.id||builtLang!==window.LANG)build(tk);pos=0;msg.classList.remove('on');hint.classList.remove('on')},
   // начать гонку: {track, car, boss, onFinish}
-  start(o){audio();setCar(o.car);build(trackById(o.track));reset(o);onFinish=o.onFinish;state='count';count=3.6;paused=false;lastCount=4;
+  start(o){audio();setCar(o.car);GLOW=o.glow||null;build(trackById(o.track));reset(o);if(o.nitroFull)nitro=1;onFinish=o.onFinish;state='count';count=3.6;paused=false;lastCount=4;recBannerT=0;recStop();if(o.clip!==false)recStart(o.rec);
     document.body.classList.add('racing');msg.classList.remove('on');{const tk=trackById(o.track);tell(tr(tk.city)+' · '+T('w_'+(tk.weather||'clear')),3.2)}document.activeElement?.blur?.()},
   get state(){return state},get pos(){return pos},get place(){return place},get speed(){return speed},get px(){return px},get kos(){return kos},get score(){return score},get rivals(){return rivals},K,
   audio,carImg,
-  quit(){paused=false;$('pause').classList.remove('show');state='menu'}
+  quit(){recStop();paused=false;$('pause').classList.remove('show');state='menu'}
 };
 build(GAME.TRACKS[0]);
 requestAnimationFrame(frame);

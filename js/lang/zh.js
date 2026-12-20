@@ -1,6 +1,6 @@
 // 中文：菜单和翻译。学的是英语，提示用中文。
 GAME.addLang('zh', {
-text:{title:'Curious Fox 赛车', story:'剧情', quick:'自由赛', garage:'车库', back:'返回', play:'开赛！', next:'下一步', again:'再来一次', menu:'菜单',
+text:{daily:'每日赛', daysW:'天连续', repeat:'跟读', listening:'正在听……请用英语说出这句话', heard:'我听到：', great:'太棒了！下一场比赛开局氮气满格', tryAgain:'差一点！再试一次', noMic:'麦克风不可用。在 Chrome 打开游戏网站即可使用。', clipTitle:'TikTok 短视频', clipMaking:'正在生成视频……', clipSave:'保存视频', clipShare:'分享', clipFail:'这里无法保存。请打开游戏网站：', clipNone:'此浏览器无法录制视频。', dailyDone:'每日赛完成！连续：', dailyAgain:'今天已计入。明天有新比赛！', nextReward:'下一个奖励：', rGlow:'霓虹底灯', rCar:'赛车 ', needStreak:'连续天数：', todayBest:'今日最高分：', title:'Curious Fox 赛车', story:'剧情', quick:'自由赛', garage:'车库', back:'返回', play:'开赛！', next:'下一步', again:'再来一次', menu:'菜单',
   tagline:'霓虹城市。氮气加速。撞翻对手。第一个冲过终点！', news:'更新内容', locked:'未解锁', needStars:'需要星星：', stars:'星星',
   chosen:'已选', choose:'选择', howTitle:'玩法', howLead:'赛车会自动前进。超过 5 个对手，第一个到达终点！',
   steer:'转向', nitroKey:'氮气：超级速度', brake:'刹车（很少用到）', space:'空格', nitroBtn:'氮气', brakeBtn:'刹车',

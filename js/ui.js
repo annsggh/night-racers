@@ -8,11 +8,11 @@ const TOUCH=matchMedia('(pointer:coarse)').matches;
 
 // ---------- сохранение (только в этом браузере) ----------
 const KEY='night-race-save-v1';
-let save={lang:null,muted:false,car:'osa',stars:{},quiz:{},how:false,best:0,tr:true,voice:true};
+let save={lang:null,muted:false,car:'osa',stars:{},quiz:{},how:false,best:0,tr:true,voice:true,daily:{last:'',streak:0,max:0,best:0,bestDay:''},boost:false};
 try{Object.assign(save,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 function store(){try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}}
 if(!save.lang||!GAME.LANGS.some(l=>l[0]===save.lang))save.lang=GAME.detectLang();
-save.quiz=save.quiz||{};
+save.quiz=save.quiz||{};save.daily=Object.assign({last:'',streak:0,max:0,best:0,bestDay:''},save.daily||{});
 window.LANG=save.lang;window.MUTED=save.muted;
 
 const T=GAME.T;
@@ -21,7 +21,14 @@ const starsOf=id=>save.stars[id]||[0,0,0];
 const totalStars=()=>Object.values(save.stars).reduce((a,s)=>a+s.reduce((x,y)=>x+y,0),0)+Object.values(save.quiz).filter(Boolean).length;
 const unlocked=i=>i===0||starsOf(GAME.CHAPTERS[i-1].id)[0]===1;
 const carById=id=>GAME.CARS.find(c=>c.id===id)||GAME.CARS[0];
-const curCar=()=>{const c=carById(save.car);return totalStars()>=c.stars?c:GAME.CARS[0]};
+const carOpen=c=>totalStars()>=c.stars&&(save.daily.max||0)>=(c.streak||0);
+const curCar=()=>{const c=carById(save.car);return carOpen(c)?c:GAME.CARS[0]};
+function dayKey(d=new Date()){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function dayNum(){const d=new Date();return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)}
+const dailyTrack=()=>GAME.TRACKS[dayNum()%GAME.TRACKS.length];
+const phraseOfDay=()=>{const all=GAME.CHAPTERS.flatMap(c=>c.words);return all[dayNum()%all.length]};
+function curGlow(){let g=null;for(const r of GAME.STREAK_REWARDS)if(r.glow&&(save.daily.max||0)>=r.days)g=r.glow;return g}
+function liveStreak(){const y=new Date();y.setDate(y.getDate()-1);return save.daily.last===dayKey()||save.daily.last===dayKey(y)?save.daily.streak:0}
 
 // ---------- язык ----------
 function applyLang(){
@@ -30,6 +37,7 @@ function applyLang(){
   $('muteBtn').innerHTML=T('sound')+'<br>'+(window.MUTED?T('off'):T('on'));
   $('news').innerHTML='<b>'+esc(T('news'))+'</b><br>'+GAME.NEWS.slice(0,2).map(n=>esc(n.v)+': '+esc(tr(n))).join('<br>');
   $('ver').textContent='v'+GAME.VERSION;$('bLang').value=window.LANG;
+  $('bDaily').textContent=T('daily')+(liveStreak()?' · 🔥'+liveStreak():'')+' · '+tr(dailyTrack().city);
 }
 $('bLang').innerHTML=GAME.LANGS.map(l=>'<option value="'+l[0]+'">'+esc(l[1])+'</option>').join('');
 $('bLang').addEventListener('change',()=>{window.LANG=save.lang=$('bLang').value;store();applyLang();renderRadio();Race.menu('center',curCar())});
@@ -66,8 +74,9 @@ addEventListener('click',e=>{if(!e.target.closest('#wpop'))hidePop()});
 let dictIdx=-1,dictFromStory=false,quiz=null;
 function openDict(i,fromStory){dictIdx=i;dictFromStory=!!fromStory;quiz=null;renderDict();show('sDict')}
 function renderDict(){const c=GAME.CHAPTERS[dictIdx];$('dTitle').textContent=(dictIdx+1)+'. '+tr(c.title);
-  if(!quiz){$('dBody').innerHTML='<div>'+c.words.map((w,k)=>'<div class="phr"><b>'+esc(w[0])+'</b><span>'+esc(GAME.meaning(w))+'</span><button class="sec sm" data-say="'+k+'" aria-label="'+esc(T('listen'))+'">🔊</button></div>').join('')+'</div><p class="tip" style="margin-top:12px">'+esc(save.quiz[c.id]?T('quizRepeat'):T('dictStar'))+': ★</p>';
+  if(!quiz){$('dBody').innerHTML='<div>'+c.words.map((w,k)=>'<div class="phr"><b>'+esc(w[0])+'</b><span>'+esc(GAME.meaning(w))+'</span><button class="sec sm" data-say="'+k+'" aria-label="'+esc(T('listen'))+'">🔊</button>'+(SR?'<button class="sec sm" data-rep="'+k+'" aria-label="'+esc(T('repeat'))+'">🎤</button>':'')+'</div>').join('')+'</div><div class="rep" id="dRep"></div><p class="tip" style="margin-top:12px">'+esc(save.quiz[c.id]?T('quizRepeat'):T('dictStar'))+': ★</p>';
     $('dBody').querySelectorAll('[data-say]').forEach(b=>b.addEventListener('click',()=>speak(c.words[+b.dataset.say][0],{rate:.85})));
+    $('dBody').querySelectorAll('[data-rep]').forEach(b=>b.addEventListener('click',()=>repeatAfter(c.words[+b.dataset.rep][0],$('dRep'))));
     $('dBtns').innerHTML='<button class="big" id="dQuiz" data-primary>'+esc(T('quiz'))+'</button><button class="sec" id="dBack">'+esc(dictFromStory?T('next'):T('back'))+'</button>';
     $('dQuiz').addEventListener('click',startQuiz);$('dBack').addEventListener('click',dictExit);setTimeout(()=>$('dQuiz').focus(),30);return}
   const q=quiz.qs[quiz.i];
@@ -97,9 +106,36 @@ function renderRadio(){const all=GAME.CHAPTERS.flatMap(c=>c.words);const d=new D
   $('radio').innerHTML='<div class="ava" style="background:'+fox.color+'">F</div><div style="flex:1"><small>'+esc(T('radio'))+' · Curious Fox</small><div>'+esc(T('phraseDay'))+': <b style="color:var(--c)">'+esc(w[0])+'</b>'+(window.LANG!=='en'?' — '+esc(GAME.meaning(w)):'')+'</div>'+(url?'<a href="'+esc(url)+'" target="_blank" rel="noopener">'+esc(T('course'))+'</a>':'<small>'+esc(T('courseSoon'))+'</small>')+(GAME.TIKTOK_URL?' · <a href="'+esc(GAME.TIKTOK_URL)+'" target="_blank" rel="noopener">TikTok</a>':'')+'</div><button class="sec sm" id="rSay" aria-label="'+esc(T('listen'))+'">🔊</button>';
   $('rSay').addEventListener('click',()=>speak(w[0],fox.voice))}
 
+// ---------- клип для TikTok ----------
+let clipBlob=null,clipUrl=null;
+function showClip(p){const box=$('clipBox');clipBlob=null;if(clipUrl){URL.revokeObjectURL(clipUrl);clipUrl=null}$('clipVid').removeAttribute('src');
+  if(!p){box.hidden=true;return}box.hidden=false;$('clipMsg').textContent=T('clipMaking');$('clipShare').hidden=true;$('clipSave').hidden=true;
+  p.then(b=>{if(!b||b.size<5000){$('clipMsg').textContent=T('clipNone');return}clipBlob=b;clipUrl=URL.createObjectURL(b);$('clipVid').src=clipUrl;$('clipVid').play().catch(()=>{});
+    $('clipMsg').textContent='#CuriousFoxRacing @curious_fox_al';$('clipShare').textContent=T('clipShare');$('clipSave').textContent=T('clipSave');
+    const f=clipFile();$('clipShare').hidden=!(navigator.canShare&&f&&navigator.canShare({files:[f]}));$('clipSave').hidden=false}).catch(()=>{$('clipMsg').textContent=T('clipNone')})}
+function clipFile(){if(!clipBlob)return null;const ext=/mp4/.test(clipBlob.type)?'mp4':'webm';try{return new File([clipBlob],'curious-fox-racing-'+dayKey()+'.'+ext,{type:clipBlob.type})}catch(e){return null}}
+const SITE='https://annsggh.github.io/night-racers/';
+$('clipShare').addEventListener('click',async()=>{const f=clipFile();try{await navigator.share({files:[f],title:'Curious Fox Racing',text:'Curious Fox Racing 🏁 '+SITE+' #CuriousFoxRacing @curious_fox_al'})}catch(e){if(e&&e.name!=='AbortError')$('clipMsg').textContent=T('clipFail')+SITE}});
+$('clipSave').addEventListener('click',()=>{const f=clipFile();if(!f)return;try{const a=document.createElement('a');a.href=clipUrl;a.download=f.name;document.body.appendChild(a);a.click();a.remove();if(window.top!==window)$('clipMsg').textContent=T('clipFail')+SITE}catch(e){$('clipMsg').textContent=T('clipFail')+SITE}});
+
+// ---------- «Повтори за Мирой» ----------
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const norm=t=>t.toLowerCase().replace(/[^a-z' ]/g,' ').split(/\s+/).filter(Boolean);
+function repeatAfter(target,out){if(!SR){out.textContent=T('noMic');return}stopSpeak();let r;try{r=new SR()}catch(e){out.textContent=T('noMic');return}
+  r.lang='en-US';r.interimResults=false;r.maxAlternatives=3;out.textContent=T('listening');
+  r.onresult=e=>{const alts=[...e.results[0]].map(a=>a.transcript);const want=norm(target);let best=null,bs=-1;
+    for(const a of alts){const got=norm(a);const pool=got.slice();let hit=0;const marks=want.map(w=>{const i=pool.indexOf(w);if(i>=0){pool.splice(i,1);hit++;return 1}return 0});const sc=hit/want.length;if(sc>bs){bs=sc;best={a,marks}}}
+    const ok=bs>=.7;if(ok){save.boost=true;store()}
+    const tw=target.split(/\s+/);out.innerHTML=esc(T('heard'))+'«'+esc(best.a)+'» — '+tw.map((w,i)=>'<span class="'+(best.marks[i]?'hit':'miss')+'">'+esc(w)+'</span>').join(' ')+'<br><b class="'+(ok?'ok':'bad')+'">'+esc(ok?T('great'):T('tryAgain'))+'</b>'};
+  r.onerror=e=>{out.textContent=e.error==='no-speech'?T('tryAgain'):T('noMic')};
+  try{r.start()}catch(e){out.textContent=T('noMic')}}
+$('tRepeat').hidden=!SR;
+$('tRepeat').addEventListener('click',()=>{if(talk&&talk.cur)repeatAfter(talk.cur[1],$('repRes'))});
+
 // ---------- меню ----------
 $('bStory').addEventListener('click',()=>{renderStory();show('sStory')});
 $('bGarage').addEventListener('click',()=>{renderGarage();show('sGarage')});
+$('bDaily').addEventListener('click',()=>{chapterIdx=-2;beginRace()});
 $('bDict').addEventListener('click',()=>{renderDictList();show('sDictList')});
 $('bQuick').addEventListener('click',()=>{renderQuick();show('sQuick')});
 
@@ -126,7 +162,7 @@ function stepTalk(){const [who,txt]=talk.lines[talk.i];const p=GAME.PEOPLE[who];
   $('talkTitle').textContent=talk.title;
   $('ava').style.background=p.color;$('ava').textContent=tr(p.name)[0];
   $('who').innerHTML='<span style="color:'+p.color+'">'+esc(tr(p.name))+'</span><small>'+esc(tr(p.role))+'</small>';
-  renderLine(txt.en);const tx=save.tr?GAME.trans(txt.en,txt.ru):'';$('sayRu').textContent=tx;$('sayRu').hidden=!tx;
+  renderLine(txt.en);$('repRes').textContent='';const tx=save.tr?GAME.trans(txt.en,txt.ru):'';$('sayRu').textContent=tx;$('sayRu').hidden=!tx;
   $('tTr').hidden=window.LANG==='en';toolLabels();talk.cur=[who,txt.en];if(save.voice)speak(txt.en,p.voice);
   const last=talk.i===talk.lines.length-1;
   $('talkGoals').innerHTML=last&&talk.goalsHTML?talk.goalsHTML:'';
@@ -146,7 +182,9 @@ function beginRace(){
   if(!save.how){show('sHow');return}
   show(null);
   const c=chapterIdx>=0?GAME.CHAPTERS[chapterIdx]:null;
-  Race.start({track:c?c.track:quickTrack,car:curCar(),boss:c&&c.boss||null,onFinish:finished});
+  const track=chapterIdx===-2?dailyTrack().id:c?c.track:quickTrack;const tk=GAME.TRACKS.find(t=>t.id===track);const ph=phraseOfDay();
+  const boost=!!save.boost;save.boost=false;store();
+  Race.start({track,car:curCar(),boss:c&&c.boss||null,glow:curGlow(),nitroFull:boost,onFinish:finished,rec:{city:tr(tk.city),phrase:ph[0],meaning:window.LANG==='ru'?ph[1]:'',tag:'@curious_fox_al'}});
 }
 $('howGo').addEventListener('click',()=>{save.how=true;store();beginRace()});
 
@@ -164,25 +202,33 @@ function finished(r){lastRes=r;document.body.classList.remove('racing');const c=
     const after=totalStars();newCar=GAME.CARS.find(x=>x.stars>before&&x.stars<=after);
     $('rTip').textContent=newCar?T('unlockCar')+tr(newCar.name)+'!':T('scoreHelp');
     $('rNext').textContent=got[0]?T('next'):T('again');$('rNext').dataset.act=got[0]?'next':'again';
+  } else if(chapterIdx===-2){const today=dayKey();let msg;
+    if(save.daily.last!==today){save.daily.streak=liveStreak()+1;save.daily.last=today;save.daily.max=Math.max(save.daily.max||0,save.daily.streak);msg=T('dailyDone')+save.daily.streak+' 🔥'}else msg=T('dailyAgain');
+    if(save.daily.bestDay!==today||r.score>save.daily.best){save.daily.best=r.score;save.daily.bestDay=today}
+    const nx=GAME.STREAK_REWARDS.find(x=>x.days>(save.daily.max||0));
+    $('rGoal').innerHTML='<span class="ok">'+esc(msg)+'</span>';$('rGoals').innerHTML='';
+    $('rTip').textContent=T('todayBest')+save.daily.best+(nx?'. '+T('nextReward')+(nx.glow?T('rGlow'):T('rCar')+tr(carById(nx.car).name))+' ('+nx.days+' '+T('daysW')+')':'');
+    $('rNext').textContent=T('menu');$('rNext').dataset.act='menu';
   } else {$('rGoal').innerHTML='';$('rGoals').innerHTML='';$('rTip').textContent=T('best')+save.best+'. '+T('scoreHelp');$('rNext').textContent=T('again');$('rNext').dataset.act='again'}
+  showClip(r.clip);
   $('rAgain').hidden=$('rNext').dataset.act==='again';
   store();show('sResult');
 }
 function fmtT(s){const m=Math.floor(s/60),x=s-m*60;return m+':'+(x<10?'0':'')+x.toFixed(1)}
-$('rNext').addEventListener('click',()=>{if($('rNext').dataset.act==='again')return beginRace();
+$('rNext').addEventListener('click',()=>{if($('rNext').dataset.act==='again')return beginRace();if($('rNext').dataset.act==='menu'){Race.menu('center',curCar());applyLang();return show('sMenu')}
   const c=GAME.CHAPTERS[chapterIdx];startTalk((chapterIdx+1)+'. '+tr(c.title),c.after,null,()=>{Race.menu(c.track,curCar());openDict(chapterIdx,true)})});
 $('rAgain').addEventListener('click',()=>beginRace());
-$('rMenu').addEventListener('click',()=>{Race.menu('center',curCar());show('sMenu')});
+$('rMenu').addEventListener('click',()=>{Race.menu('center',curCar());applyLang();show('sMenu')});
 $('pMenu').addEventListener('click',()=>{Race.quit();Race.menu('center',curCar());show('sMenu')});
 
 // ---------- гараж ----------
 function renderGarage(){const ts=totalStars();$('gStars').textContent=ts;
   const mx=Math.max(...GAME.CARS.map(c=>c.nitro)),ma=Math.max(...GAME.CARS.map(c=>c.acc));
-  $('carList').innerHTML=GAME.CARS.map(c=>{const open=ts>=c.stars,sel=curCar().id===c.id;
+  $('carList').innerHTML=GAME.CARS.map(c=>{const open=carOpen(c),sel=curCar().id===c.id;
     return '<div class="car'+(sel?' sel':'')+'"><canvas data-car="'+c.id+'" width="240" height="140"></canvas><b>'+esc(tr(c.name))+'</b><p>'+esc(tr(c.about))+'</p>'
     +'<div class="bars"><div>'+esc(T('spd'))+'<i style="width:'+Math.round(c.nitro/mx*100)+'%"></i></div><div>'+esc(T('accel'))+'<i style="width:'+Math.round(c.acc/ma*100)+'%"></i></div></div>'
-    +(open?'<button class="'+(sel?'sec':'big')+'" data-pick="'+c.id+'"'+(sel?' disabled':'')+'>'+esc(sel?T('chosen'):T('choose'))+'</button>':'<button class="sec" disabled>🔒 '+esc(T('needStars'))+c.stars+'</button>')+'</div>'}).join('');
-  $('carList').querySelectorAll('canvas').forEach(cv=>{const c=carById(cv.dataset.car);const g=cv.getContext('2d');g.drawImage(Race.carImg(c.body,c.dark,c.stripe),0,0);if(ts<c.stars){g.globalCompositeOperation='source-atop';g.fillStyle='rgba(10,8,24,.75)';g.fillRect(0,0,240,140)}});
+    +(open?'<button class="'+(sel?'sec':'big')+'" data-pick="'+c.id+'"'+(sel?' disabled':'')+'>'+esc(sel?T('chosen'):T('choose'))+'</button>':'<button class="sec" disabled>🔒 '+esc(c.streak?T('needStreak')+c.streak+' 🔥':T('needStars')+c.stars)+'</button>')+'</div>'}).join('');
+  $('carList').querySelectorAll('canvas').forEach(cv=>{const c=carById(cv.dataset.car);const g=cv.getContext('2d');g.drawImage(Race.carImg(c.body,c.dark,c.stripe),0,0);if(!carOpen(c)){g.globalCompositeOperation='source-atop';g.fillStyle='rgba(10,8,24,.75)';g.fillRect(0,0,240,140)}});
   $('carList').querySelectorAll('[data-pick]').forEach(b=>b.addEventListener('click',()=>{save.car=b.dataset.pick;store();Race.menu('center',curCar());renderGarage()}));
 }
 
