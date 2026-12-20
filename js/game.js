@@ -153,7 +153,7 @@ let state='menu',pos=0,px=0,speed=0,nitro=.5,t=0,count=0,place=6,shake=0,tilt=0,
 let kos=0,score=0,combo=0,maxCombo=0,lastKo=-99,flashT=0,parts=[],ramHinted=0,onFinish=null,paused=false,lastCount=4;
 function reset(opts){
   for(const s of segs)for(const sp of s.sprites)sp.taken=0;
-  kos=0;score=0;combo=0;maxCombo=0;lastKo=-99;parts=[];ramHinted=0;pos=0;px=0;speed=0;nitro=.5;t=0;place=6;shake=0;tilt=0;offHinted=0;
+  kos=0;score=0;combo=0;maxCombo=0;lastKo=-99;parts=[];ramHinted=0;wasNitro=false;wasOff=false;finalSaid=false;pos=0;px=0;speed=0;nitro=.5;t=0;place=6;shake=0;tilt=0;offHinted=0;
   const bases=[9500,9900,10250,10550,10800].sort(()=>Math.random()-.5);
   rivals=RIVALC.map((c,i)=>{let im=carImg(c[0],c[1]),name=null,base=bases[i],boss=false;
     if(opts&&opts.boss&&i===4){im=carImg(opts.boss.body,opts.boss.dark,opts.boss.stripe);name=opts.boss.name;base=opts.boss.speed;boss=true}
@@ -165,6 +165,7 @@ function buildDots(){prog.querySelectorAll('.dot').forEach(d=>d.remove());dots=r
 
 // ---------- сообщения ----------
 const msg=$('msg'),hint=$('hint');let msgT=0,hintT=0;
+const word=k=>{try{window.onRaceWord&&window.onRaceWord(k)}catch(e){}};let wasNitro=false,wasOff=false,finalSaid=false;
 function say(text,d=1.2){msg.textContent=text;msg.classList.add('on');msgT=d}
 function tell(text,d=4){hint.textContent=text;hint.classList.add('on');hintT=d}
 
@@ -230,7 +231,7 @@ function takedown(r){
   r.wreck=3.2;r.dir=r.off>=px?1:-1;r.speed=speed*.9;
   combo=t-lastKo<8?combo+1:1;lastKo=t;kos++;maxCombo=Math.max(maxCombo,combo);const pts=100*combo;score+=pts;
   nitro=1;speed*=.94;shake=.45;flashT=.18;
-  say(combo>1?T('wrecked')+' ×'+combo:T('wrecked'),1.1);tell('+'+pts+T('ptsNitro'),1.8);
+  say(combo>1?T('wrecked')+' ×'+combo:T('wrecked'),1.1);word(combo>1?'combo':'takedown');tell('+'+pts+T('ptsNitro'),1.8);
   beep(60,.5,'sawtooth',.28);beep(140,.25,'square',.15,.05);beep(1200,.2,'square',.08,.12);
   if(navigator.vibrate)try{navigator.vibrate(60)}catch(e){}
   const x=r.sx??W/2,y=r.sy??H*.6,sz=r.sw??W*.15;
@@ -240,7 +241,7 @@ function update(dt){
   const pseg=findSeg(pos+PZ),sp=speed/MAXS;
   const nitroOn=state==='race'&&K.nitro&&nitro>.01;
   if(state==='count'){count-=dt;const c=Math.ceil(count-.6);if(c!==lastCount&&c>0){say(String(c),.8);beep(440,.18)}lastCount=c;
-    if(count<=.6){state='race';say(T('count'),.9);beep(880,.45);tell(T(TOUCH?'hintNitroTouch':'hintNitroKey'),5);lastCount=4}}
+    if(count<=.6){state='race';say(T('count'),.9);word('go');beep(880,.45);tell(T(TOUCH?'hintNitroTouch':'hintNitroKey'),5);lastCount=4}}
   if(state==='race'){
     t+=dt;
     const dx=dt*2.3*Math.min(1,sp+.25);
@@ -252,15 +253,18 @@ function update(dt){
     else speed+=DEC*dt;
     if(nitroOn)nitro=Math.max(0,nitro-dt*.3);else nitro=Math.min(1,nitro+dt*.035);
     if(!ramHinted&&t>9){ramHinted=1;tell(T('hintRam'),4.5)}
+    {const off=Math.abs(px)>1.02&&speed>OFFLIM;if(off&&!wasOff)word('offroad');wasOff=off}
+    if(state==='race'&&nitroOn&&!wasNitro)word('nitro');wasNitro=nitroOn;
+    if(state==='race'&&!finalSaid&&pos+PZ>=FINZ*.88){finalSaid=true;word('final')}
     if(Math.abs(px)>1.02&&speed>OFFLIM){speed+=OFFDEC*dt;if(!offHinted){offHinted=1;tell(T('hintOff'),3.5)}}
     for(const s of [pseg,segs[pseg.index+1]])if(s)for(const it of s.sprites)if(it.can&&!it.taken&&Math.abs(it.off-px)<.42){it.taken=1;nitro=Math.min(1,nitro+.4);say(T('nitroPlus'),.8);beep(990,.1,'square',.1);beep(1480,.15,'square',.1,.08)}
     for(const r of rivals){const d=r.z-(pos+PZ);
       if(r.wreck>0)continue;
       const hit=d>0&&d<SEG*1.4&&Math.abs(r.off-px)<.5&&speed>r.speed;
       if(hit&&(nitroOn||RAM||speed>r.speed+1800)){takedown(r);continue}
-      if(hit){speed=r.speed*.72;px+=px<r.off?-.18:.18;shake=.35;beep(70,.25,"sawtooth",.2);if(t>4)tell(T(TOUCH?'hintBumpTouch':'hintBumpKey'),2.5)}
+      if(hit){speed=r.speed*.72;px+=px<r.off?-.18:.18;shake=.35;beep(70,.25,"sawtooth",.2);if(t>4)tell(T(TOUCH?'hintBumpTouch':'hintBumpKey'),2.5);word('bump')}
       if(d<0&&d>-SEG*1.2&&Math.abs(r.off-px)<.5&&r.speed>speed){r.speed=speed*.95}}
-    if(pos+PZ>=FINZ){state='done';doneAt=t;finT=1.4;score+=[500,300,200,100,50,0][place-1];say(place===1?T('win'):T('fin'),1.6);recBanner=place===1?'1ST PLACE!':'#'+place+' FINISH';recBannerT=9;beep(660,.15);beep(880,.15,'square',.12,.15);beep(1320,.4,'square',.12,.3)}
+    if(pos+PZ>=FINZ){state='done';word(place===1?'win':'finish');doneAt=t;finT=1.4;score+=[500,300,200,100,50,0][place-1];say(place===1?T('win'):T('fin'),1.6);recBanner=place===1?'1ST PLACE!':'#'+place+' FINISH';recBannerT=9;beep(660,.15);beep(880,.15,'square',.12,.15);beep(1320,.4,'square',.12,.3)}
   } else if(state==='done'||state==='over'){speed=Math.max(0,speed+BRK*.35*dt);px+=(clamp(px,-.6,.6)-px)*dt;finT-=dt;
     if(state==='done'&&finT<=0){state='over';const clip=recStop();onFinish&&onFinish({place,time:doneAt,kos,score,maxCombo,clip})}}
   px=clamp(px,-1.7,1.7);speed=clamp(speed,0,NITROS);
@@ -277,7 +281,7 @@ function update(dt){
     if(gap<0&&gap>-SEG*7&&Math.abs(r.off-px)<.45)r.tg=clamp(px>0?px-.75:px+.75,-.8,.8);
     r.off+=clamp(r.tg-r.off,-dt*.45,dt*.45);
   }
-  if(state==='race'){const ahead=rivals.filter(r=>r.z>pos+PZ).length+1;if(ahead<place&&t>1)say(ahead===1?T('first'):T('overtake')+ahead+T('placeN'),1);place=ahead}
+  if(state==='race'){const ahead=rivals.filter(r=>r.z>pos+PZ).length+1;if(ahead<place&&t>1){say(ahead===1?T('first'):T('overtake')+ahead+T('placeN'),1);word(ahead===1?'lead':'overtake')}else if(ahead>place&&t>3)word('passed');place=ahead}
   if(state==='menu'){speed=MAXS*.45;if(pos>FINZ-SEG*60)pos=0;px=Math.sin(performance.now()/2500)*.3}
   skyOff=(skyOff+.0014*pseg.curve*speed*dt/SEG+10)%1;
   const want=state==='race'?(K.left?-1:0)+(K.right?1:0):0;tilt+=(want-tilt)*Math.min(1,dt*8);

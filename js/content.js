@@ -7,10 +7,11 @@
 // ============================================================
 window.GAME = {};
 
-GAME.VERSION = '1.8.1';
+GAME.VERSION = '1.9.0';
 
 // Что нового: показывается в меню. Новое сверху.
 GAME.NEWS = [
+  {v:'1.9.0', ru:'Английский на ходу: во время гонки Curious Fox говорит короткие фразы по-английски (таран, нитро, обгон, финиш), а на экране перевод.', en:'English on the go: during a race Curious Fox says short English phrases out loud (takedown, nitro, overtake, finish), and you see the translation on screen.'},
   {v:'1.8.1', ru:'Починили звук на телефонах: в установленной игре снова работают звук и голоса, даже в беззвучном режиме iPhone.', en:'Sound fix for phones: sound and voices now work in the installed app, even in silent mode on iPhone.'},
   {v:'1.8.0', ru:'В «Словаре гонщика» у каждой главы есть урок Curious Fox по теме, а из уроков можно сразу открыть главу.', en:'Every chapter now links to a free Curious Fox lesson on the same topic, and lessons can open a chapter right away.'},
   {v:'1.7.0', ru:'Настройки: можно выключить фразы во время гонки и перенести прогресс на новый телефон по коду.', en:'Settings: turn off phrases during races and move your progress to a new phone with a code.'},
@@ -96,6 +97,22 @@ GAME.TIKTOK_URL = 'https://www.tiktok.com/@curious_fox_al';
 // ---------- ПОВСЕДНЕВНЫЕ ФРАЗЫ ----------
 // Всплывают во время гонки (справа сверху), по одной. Нажми на карточку, чтобы услышать.
 // en: фраза, ru: перевод, note: короткое пояснение для англоязычных ('' = не нужно).
+// ---------- АНГЛИЙСКИЙ ПО ХОДУ ГОНКИ ----------
+// Событие гонки → фраза: голос говорит по-английски, на экране перевод. Переводы на другие языки — в js/lang/*.js (t).
+GAME.RACE_WORDS = {
+  go:[{en:"Let's go!", ru:'Поехали!'}, {en:'Go, go, go!', ru:'Вперёд, вперёд!'}],
+  takedown:[{en:'Takedown!', ru:'Таран!'}, {en:'Nice hit!', ru:'Отличный удар!'}, {en:'Boom! Rival down!', ru:'Бум! Соперник выбит!'}],
+  combo:[{en:'Combo! Keep it up!', ru:'Комбо! Так держать!'}],
+  lead:[{en:"You're in the lead!", ru:'Ты лидируешь!'}, {en:'First place!', ru:'Первое место!'}],
+  overtake:[{en:'Nice overtake!', ru:'Отличный обгон!'}, {en:'Keep pushing!', ru:'Дави дальше!'}],
+  passed:[{en:'Watch out! They passed you.', ru:'Осторожно! Тебя обогнали.'}, {en:"Don't give up!", ru:'Не сдавайся!'}],
+  nitro:[{en:'Hit the nitro!', ru:'Жми нитро!'}, {en:'Full speed!', ru:'Полный газ!'}],
+  offroad:[{en:'Stay on the road!', ru:'Держись дороги!'}, {en:'Watch the curb!', ru:'Осторожно, обочина!'}],
+  bump:[{en:'Ouch! Careful!', ru:'Ой! Осторожно!'}],
+  final:[{en:'Almost there!', ru:'Почти у цели!'}, {en:'Final stretch!', ru:'Финишная прямая!'}],
+  win:[{en:'You won!', ru:'Победа!'}, {en:'You nailed it!', ru:'Блестяще!'}],
+  finish:[{en:'You finished!', ru:'Финиш!'}, {en:'Good race!', ru:'Хорошая гонка!'}],
+};
 GAME.EVERYDAY = [
   {en:"Hi! How's it going?", ru:"Привет! Как дела?", note:"a friendly hello"},
   {en:"Not bad, thanks. And you?", ru:"Неплохо, спасибо. А у тебя?", note:"an answer to \"How are you?\""},

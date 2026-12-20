@@ -253,21 +253,27 @@ function renderQuick(){
   $('trList').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{quickTrack=b.dataset.t2;chapterIdx=-1;beginRace()}));
 }
 
-// ---------- повседневные фразы во время гонки ----------
-// По одной фразе каждые ~20 с, 7 с на экране. Не показываем на паузе и поверх игровой подсказки.
-(function(){const box=$('phrase'),hint=$('hint'),pause=$('pause');let order=null,cur=null,next=8,shown=0;
+// ---------- английский во время гонки ----------
+// Голос говорит фразу по-английски, на карточке крупно перевод и мелко английский.
+// Фразы к событиям гонки (GAME.RACE_WORDS) + повседневная фраза каждые ~20 с. Выключается в настройках.
+(function(){const box=$('phrase'),hint=$('hint'),pause=$('pause');let order=null,cur=null,next=8,shown=0,lastWord=-99,clock=0;const keyT={};
+  const PRIO={go:1,takedown:1,combo:1,win:1,finish:1};
+  const on=()=>document.body.classList.contains('racing')&&!pause.classList.contains('show')&&save.cards!==false;
   function pick(){const L=GAME.EVERYDAY||[];if(!L.length)return null;
     if(!order||order.length!==L.length){order=shuffle(L.map((x,i)=>i))}save.ph=((save.ph|0)+1)%L.length;store();return L[order[save.ph]]}
-  function showOne(){cur=pick();if(!cur)return;const sub=window.LANG==='en'?cur.note:(save.tr!==false?GAME.trans(cur.en,cur.ru):'');
-    box.innerHTML='<small>🦊 '+esc(T('everyday'))+'</small><b>'+esc(cur.en)+'</b>'+(sub?'<span>'+esc(sub)+'</span>':'');
-    box.classList.add('on');shown=7}
+  function card(item,label,dur){cur=item;const tx=window.LANG==='en'?'':GAME.trans(item.en,item.ru);
+    box.innerHTML='<small>🦊 '+esc(label)+'</small>'+(tx?'<b>'+esc(tx)+'</b><span>🔊 '+esc(item.en)+'</span>':'<b>'+esc(item.en)+'</b>'+(item.note?'<span>'+esc(item.note)+'</span>':''));
+    box.classList.add('on');shown=dur;if(save.voice!==false)speak(item.en,GAME.PEOPLE.dj.voice)}
+  window.onRaceWord=k=>{const L=GAME.RACE_WORDS&&GAME.RACE_WORDS[k];if(!L||!L.length||save.cards===false)return;
+    if(!PRIO[k]&&(clock-lastWord<3.5||clock-(keyT[k]||-99)<12))return;
+    lastWord=clock;keyT[k]=clock;card(L[Math.floor(Math.random()*L.length)],'Curious Fox',3.2);if(next<6)next=6};
   box.addEventListener('click',()=>{if(cur)speak(cur.en,GAME.PEOPLE.dj.voice)});
   let last=performance.now();
-  setInterval(()=>{const now=performance.now(),dt=(now-last)/1000;last=now;
-    const racing=document.body.classList.contains('racing')&&!pause.classList.contains('show')&&save.cards!==false;
-    if(!racing){box.classList.remove('on');shown=0;if(!document.body.classList.contains('racing'))next=8;return}
+  setInterval(()=>{const now=performance.now(),dt=(now-last)/1000;last=now;clock+=dt;
+    if(!on()){if(document.body.classList.contains('racing')&&save.cards!==false&&/^(over|done)$/.test(Race.state)&&shown>0){shown-=dt;return}
+      box.classList.remove('on');shown=0;if(!document.body.classList.contains('racing'))next=8;return}
     if(shown>0){shown-=dt;if(shown<=0)box.classList.remove('on');return}
-    next-=dt;if(next<=0){if(hint.classList.contains('on')){next=1.5;return}showOne();next=20}},250)})();
+    next-=dt;if(next<=0){if(hint.classList.contains('on')){next=1.5;return}card(pick(),T('everyday'),7);next=20}},250)})();
 
 // ---------- настройки: карточки фраз и перенос прогресса ----------
 const CODE_PREFIX='CFR1-';
