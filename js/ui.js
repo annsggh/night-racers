@@ -11,12 +11,12 @@ const KEY='night-race-save-v1';
 let save={lang:null,muted:false,car:'osa',stars:{},quiz:{},how:false,best:0,tr:true,voice:true};
 try{Object.assign(save,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 function store(){try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}}
-if(!save.lang){let ru=false;try{ru=(navigator.languages||[navigator.language]).some(l=>/^ru/i.test(l))||/^(Europe\/(Moscow|Samara|Kaliningrad|Volgograd|Kirov|Astrakhan|Saratov|Ulyanovsk|Simferopol)|Asia\/(Yekaterinburg|Omsk|Novosibirsk|Barnaul|Tomsk|Novokuznetsk|Krasnoyarsk|Irkutsk|Chita|Yakutsk|Khandyga|Vladivostok|Ust-Nera|Magadan|Sakhalin|Srednekolymsk|Kamchatka|Anadyr))$/.test(Intl.DateTimeFormat().resolvedOptions().timeZone)}catch(e){}save.lang=ru?'ru':'en'}
+if(!save.lang||!GAME.LANGS.some(l=>l[0]===save.lang))save.lang=GAME.detectLang();
 save.quiz=save.quiz||{};
 window.LANG=save.lang;window.MUTED=save.muted;
 
-const T=k=>GAME.TEXT[window.LANG][k];
-const tr=o=>o?(o[window.LANG]??o.ru):'';
+const T=GAME.T;
+const tr=GAME.tr;
 const starsOf=id=>save.stars[id]||[0,0,0];
 const totalStars=()=>Object.values(save.stars).reduce((a,s)=>a+s.reduce((x,y)=>x+y,0),0)+Object.values(save.quiz).filter(Boolean).length;
 const unlocked=i=>i===0||starsOf(GAME.CHAPTERS[i-1].id)[0]===1;
@@ -29,9 +29,10 @@ function applyLang(){
   document.querySelectorAll('[data-t]').forEach(el=>{el.innerHTML=T(el.dataset.t)});
   $('muteBtn').innerHTML=T('sound')+'<br>'+(window.MUTED?T('off'):T('on'));
   $('news').innerHTML='<b>'+esc(T('news'))+'</b><br>'+GAME.NEWS.slice(0,2).map(n=>esc(n.v)+': '+esc(tr(n))).join('<br>');
-  $('ver').textContent='v'+GAME.VERSION;
+  $('ver').textContent='v'+GAME.VERSION;$('bLang').value=window.LANG;
 }
-$('bLang').addEventListener('click',()=>{window.LANG=save.lang=window.LANG==='ru'?'en':'ru';store();applyLang();Race.menu('center',curCar())});
+$('bLang').innerHTML=GAME.LANGS.map(l=>'<option value="'+l[0]+'">'+esc(l[1])+'</option>').join('');
+$('bLang').addEventListener('change',()=>{window.LANG=save.lang=$('bLang').value;store();applyLang();renderRadio();Race.menu('center',curCar())});
 $('muteBtn').addEventListener('click',()=>{window.MUTED=save.muted=!window.MUTED;store();applyLang()});
 addEventListener('keydown',e=>{if(e.code==='KeyM')$('muteBtn').click()});
 
@@ -55,7 +56,7 @@ function toolLabels(){$('tTr').textContent=T('translate')+': '+(save.tr?T('on'):
 function renderLine(en){$('sayText').innerHTML=en.split(/(\s+)/).map(t=>{const w=t.toLowerCase().replace(/[^a-z']/g,'').replace(/^'+|'+$/g,'');return w?'<span class="w" data-w="'+esc(w)+'">'+esc(t)+'</span>':esc(t)}).join('');
   $('sayText').querySelectorAll('.w').forEach(el=>el.addEventListener('click',e=>{e.stopPropagation();wordPop(el)}))}
 function wordPop(el){const w=el.dataset.w,pop=$('wpop');document.querySelectorAll('.w.on').forEach(x=>x.classList.remove('on'));el.classList.add('on');
-  const ru=GAME.GLOSSARY[w];pop.innerHTML='<b>'+esc(w)+'</b>'+(window.LANG==='ru'&&ru?esc(ru):'')+' <button class="sec sm" id="popSay" style="margin-left:6px">🔊</button>';pop.hidden=false;
+  const ru=GAME.gloss(w);pop.innerHTML='<b>'+esc(w)+'</b>'+(ru?esc(ru):'')+' <button class="sec sm" id="popSay" style="margin-left:6px">🔊</button>';pop.hidden=false;
   const r=el.getBoundingClientRect();pop.style.left=Math.max(8,Math.min(innerWidth-270,r.left))+'px';pop.style.top=(r.bottom+8)+'px';
   speak(w,{rate:.85});$('popSay').addEventListener('click',ev=>{ev.stopPropagation();speak(w,{rate:.7})})}
 function hidePop(){const p=$('wpop');if(p)p.hidden=true;document.querySelectorAll('.w.on').forEach(x=>x.classList.remove('on'))}
@@ -65,7 +66,7 @@ addEventListener('click',e=>{if(!e.target.closest('#wpop'))hidePop()});
 let dictIdx=-1,dictFromStory=false,quiz=null;
 function openDict(i,fromStory){dictIdx=i;dictFromStory=!!fromStory;quiz=null;renderDict();show('sDict')}
 function renderDict(){const c=GAME.CHAPTERS[dictIdx];$('dTitle').textContent=(dictIdx+1)+'. '+tr(c.title);
-  if(!quiz){$('dBody').innerHTML='<div>'+c.words.map((w,k)=>'<div class="phr"><b>'+esc(w[0])+'</b><span>'+esc(w[1])+'</span><button class="sec sm" data-say="'+k+'" aria-label="'+esc(T('listen'))+'">🔊</button></div>').join('')+'</div><p class="tip" style="margin-top:12px">'+esc(save.quiz[c.id]?T('quizRepeat'):T('dictStar'))+': ★</p>';
+  if(!quiz){$('dBody').innerHTML='<div>'+c.words.map((w,k)=>'<div class="phr"><b>'+esc(w[0])+'</b><span>'+esc(GAME.meaning(w))+'</span><button class="sec sm" data-say="'+k+'" aria-label="'+esc(T('listen'))+'">🔊</button></div>').join('')+'</div><p class="tip" style="margin-top:12px">'+esc(save.quiz[c.id]?T('quizRepeat'):T('dictStar'))+': ★</p>';
     $('dBody').querySelectorAll('[data-say]').forEach(b=>b.addEventListener('click',()=>speak(c.words[+b.dataset.say][0],{rate:.85})));
     $('dBtns').innerHTML='<button class="big" id="dQuiz" data-primary>'+esc(T('quiz'))+'</button><button class="sec" id="dBack">'+esc(dictFromStory?T('next'):T('back'))+'</button>';
     $('dQuiz').addEventListener('click',startQuiz);$('dBack').addEventListener('click',dictExit);setTimeout(()=>$('dQuiz').focus(),30);return}
@@ -76,8 +77,8 @@ function renderDict(){const c=GAME.CHAPTERS[dictIdx];$('dTitle').textContent=(di
   $('dBtns').innerHTML='<button class="sec" id="dBack">'+esc(T('back'))+'</button>';$('dBack').addEventListener('click',()=>{quiz=null;renderDict()});
 }
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-function startQuiz(){const c=GAME.CHAPTERS[dictIdx];const all=GAME.CHAPTERS.flatMap(x=>x.words.map(w=>w[1]));
-  quiz={i:0,ok:0,qs:shuffle(c.words.slice()).slice(0,3).map(w=>({en:w[0],right:w[1],opts:shuffle([w[1],...shuffle(all.filter(x=>x!==w[1])).slice(0,2)])}))};renderDict()}
+function startQuiz(){const c=GAME.CHAPTERS[dictIdx];const all=GAME.CHAPTERS.flatMap(x=>x.words.map(w=>GAME.meaning(w)));
+  quiz={i:0,ok:0,qs:shuffle(c.words.slice()).slice(0,3).map(w=>{const m=GAME.meaning(w);return {en:w[0],right:m,opts:shuffle([m,...shuffle(all.filter(x=>x!==m)).slice(0,2)])}})};renderDict()}
 function answer(k,btn){const q=quiz.qs[quiz.i];if(q.done)return;q.done=1;const ok=q.opts[k]===q.right;
   $('dBody').querySelectorAll('.opt').forEach((b,j)=>{if(q.opts[j]===q.right)b.classList.add('right')});if(!ok)btn.classList.add('wrong');if(ok)quiz.ok++;
   setTimeout(()=>{quiz.i++;if(quiz.i<quiz.qs.length)return renderDict();const c=GAME.CHAPTERS[dictIdx];const all=quiz.ok===quiz.qs.length;
@@ -93,7 +94,7 @@ function renderDictList(){const done=GAME.CHAPTERS.map((c,i)=>[c,i]).filter(([c,
 // ---------- ночное радио Curious Fox ----------
 function renderRadio(){const all=GAME.CHAPTERS.flatMap(c=>c.words);const d=new Date();const day=Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()))/864e5);const w=all[day%all.length];const fox=GAME.PEOPLE.dj;
   const url=GAME.COURSE_URL&&/^https:\/\//.test(GAME.COURSE_URL)?GAME.COURSE_URL:'';
-  $('radio').innerHTML='<div class="ava" style="background:'+fox.color+'">F</div><div style="flex:1"><small>'+esc(T('radio'))+' · Curious Fox</small><div>'+esc(T('phraseDay'))+': <b style="color:var(--c)">'+esc(w[0])+'</b>'+(window.LANG==='ru'?' — '+esc(w[1]):'')+'</div>'+(url?'<a href="'+esc(url)+'" target="_blank" rel="noopener">'+esc(T('course'))+'</a>':'<small>'+esc(T('courseSoon'))+'</small>')+(GAME.TIKTOK_URL?' · <a href="'+esc(GAME.TIKTOK_URL)+'" target="_blank" rel="noopener">TikTok</a>':'')+'</div><button class="sec sm" id="rSay" aria-label="'+esc(T('listen'))+'">🔊</button>';
+  $('radio').innerHTML='<div class="ava" style="background:'+fox.color+'">F</div><div style="flex:1"><small>'+esc(T('radio'))+' · Curious Fox</small><div>'+esc(T('phraseDay'))+': <b style="color:var(--c)">'+esc(w[0])+'</b>'+(window.LANG!=='en'?' — '+esc(GAME.meaning(w)):'')+'</div>'+(url?'<a href="'+esc(url)+'" target="_blank" rel="noopener">'+esc(T('course'))+'</a>':'<small>'+esc(T('courseSoon'))+'</small>')+(GAME.TIKTOK_URL?' · <a href="'+esc(GAME.TIKTOK_URL)+'" target="_blank" rel="noopener">TikTok</a>':'')+'</div><button class="sec sm" id="rSay" aria-label="'+esc(T('listen'))+'">🔊</button>';
   $('rSay').addEventListener('click',()=>speak(w[0],fox.voice))}
 
 // ---------- меню ----------
@@ -125,8 +126,8 @@ function stepTalk(){const [who,txt]=talk.lines[talk.i];const p=GAME.PEOPLE[who];
   $('talkTitle').textContent=talk.title;
   $('ava').style.background=p.color;$('ava').textContent=tr(p.name)[0];
   $('who').innerHTML='<span style="color:'+p.color+'">'+esc(tr(p.name))+'</span><small>'+esc(tr(p.role))+'</small>';
-  renderLine(txt.en);$('sayRu').textContent=window.LANG==='ru'&&save.tr?txt.ru:'';$('sayRu').hidden=!(window.LANG==='ru'&&save.tr);
-  $('tTr').hidden=window.LANG!=='ru';toolLabels();talk.cur=[who,txt.en];if(save.voice)speak(txt.en,p.voice);
+  renderLine(txt.en);const tx=save.tr?GAME.trans(txt.en,txt.ru):'';$('sayRu').textContent=tx;$('sayRu').hidden=!tx;
+  $('tTr').hidden=window.LANG==='en';toolLabels();talk.cur=[who,txt.en];if(save.voice)speak(txt.en,p.voice);
   const last=talk.i===talk.lines.length-1;
   $('talkGoals').innerHTML=last&&talk.goalsHTML?talk.goalsHTML:'';
   $('talkNext').textContent=last&&talk.goalsHTML?T('play'):T('next');
@@ -179,7 +180,7 @@ function renderGarage(){const ts=totalStars();$('gStars').textContent=ts;
   const mx=Math.max(...GAME.CARS.map(c=>c.nitro)),ma=Math.max(...GAME.CARS.map(c=>c.acc));
   $('carList').innerHTML=GAME.CARS.map(c=>{const open=ts>=c.stars,sel=curCar().id===c.id;
     return '<div class="car'+(sel?' sel':'')+'"><canvas data-car="'+c.id+'" width="240" height="140"></canvas><b>'+esc(tr(c.name))+'</b><p>'+esc(tr(c.about))+'</p>'
-    +'<div class="bars"><div>'+(window.LANG==='ru'?'Скорость':'Speed')+'<i style="width:'+Math.round(c.nitro/mx*100)+'%"></i></div><div>'+(window.LANG==='ru'?'Разгон':'Accel')+'<i style="width:'+Math.round(c.acc/ma*100)+'%"></i></div></div>'
+    +'<div class="bars"><div>'+esc(T('spd'))+'<i style="width:'+Math.round(c.nitro/mx*100)+'%"></i></div><div>'+esc(T('accel'))+'<i style="width:'+Math.round(c.acc/ma*100)+'%"></i></div></div>'
     +(open?'<button class="'+(sel?'sec':'big')+'" data-pick="'+c.id+'"'+(sel?' disabled':'')+'>'+esc(sel?T('chosen'):T('choose'))+'</button>':'<button class="sec" disabled>🔒 '+esc(T('needStars'))+c.stars+'</button>')+'</div>'}).join('');
   $('carList').querySelectorAll('canvas').forEach(cv=>{const c=carById(cv.dataset.car);const g=cv.getContext('2d');g.drawImage(Race.carImg(c.body,c.dark,c.stripe),0,0);if(ts<c.stars){g.globalCompositeOperation='source-atop';g.fillStyle='rgba(10,8,24,.75)';g.fillRect(0,0,240,140)}});
   $('carList').querySelectorAll('[data-pick]').forEach(b=>b.addEventListener('click',()=>{save.car=b.dataset.pick;store();Race.menu('center',curCar());renderGarage()}));
@@ -198,8 +199,8 @@ function renderQuick(){
 (function(){const box=$('phrase'),hint=$('hint'),pause=$('pause');let order=null,cur=null,next=8,shown=0;
   function pick(){const L=GAME.EVERYDAY||[];if(!L.length)return null;
     if(!order||order.length!==L.length){order=shuffle(L.map((x,i)=>i))}save.ph=((save.ph|0)+1)%L.length;store();return L[order[save.ph]]}
-  function showOne(){cur=pick();if(!cur)return;const ru=window.LANG==='ru';
-    box.innerHTML='<small>🦊 '+esc(T('everyday'))+'</small><b>'+esc(cur.en)+'</b>'+((ru?(save.tr!==false?cur.ru:''):cur.note)?'<span>'+esc(ru?cur.ru:cur.note)+'</span>':'');
+  function showOne(){cur=pick();if(!cur)return;const sub=window.LANG==='en'?cur.note:(save.tr!==false?GAME.trans(cur.en,cur.ru):'');
+    box.innerHTML='<small>🦊 '+esc(T('everyday'))+'</small><b>'+esc(cur.en)+'</b>'+(sub?'<span>'+esc(sub)+'</span>':'');
     box.classList.add('on');shown=7}
   box.addEventListener('click',()=>{if(cur)speak(cur.en,GAME.PEOPLE.dj.voice)});
   let last=performance.now();

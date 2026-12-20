@@ -4,7 +4,7 @@ A free arcade night street racing game that teaches English along the way. Race 
 
 **Play:** https://annsggh.github.io/night-racers/
 
-Plain HTML5 + JavaScript, everything drawn in code, installable as an app (PWA), works offline. Russian is available as a switch.
+Plain HTML5 + JavaScript, everything drawn in code, installable as an app (PWA), works offline. Menus and hints in English, Russian, Spanish, French, German, Italian and Chinese (pick at the bottom of the menu). Translations for the new languages live in `js/lang/<code>.js`, keyed by the English text; anything missing shows in English.
 
 ## Weekly updates
 Add cars, tracks, chapters and dictionary phrases in `js/content.js`, bump `VERSION` there and `CACHE` in `sw.js`, then commit.

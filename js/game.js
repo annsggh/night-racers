@@ -4,8 +4,8 @@
 // ============================================================
 window.Race = (function(){
 const $=id=>document.getElementById(id);
-const T=k=>GAME.TEXT[window.LANG||'ru'][k];
-const tr=o=>o?(o[window.LANG||'ru']??o.ru):'';
+const T=GAME.T;
+const tr=GAME.tr;
 const cv=$('c'),ctx=cv.getContext('2d');
 let W=0,H=0;
 function resize(){const r=Math.min(devicePixelRatio||1,2);const w=innerWidth*r,h=innerHeight*r;const k=Math.min(1,1500/w);W=cv.width=Math.max(320,Math.round(w*k));H=cv.height=Math.max(240,Math.round(h*k));}
@@ -79,7 +79,7 @@ function skyline(th,sc){return mk(1600,320,g=>{
 let SCN={id:null};
 function scenery(track){if(SCN.id===track.id)return SCN;const th=track.theme,sc=track.scenery||'city',snow=sc==='snow';
   SCN={id:track.id,sc,sky:skyline(th,sc),b:[0,1,2,3,4,5].map(()=>building(th.bld,th.win,snow,sc==='desert'?220:320,sc==='desert'?420:sc==='snow'?480:620))};
-  if(sc==='desert'){SCN.palm=palm();SCN.motels=track.signs.map(x=>motel(x[window.LANG==='en'?1:0],x[2],th.bld[0]))}
+  if(sc==='desert'){SCN.palm=palm();SCN.motels=track.signs.map(x=>motel(x[window.LANG==='ru'?0:1],x[2],th.bld[0]))}
   if(sc==='port'){SCN.cont=[0,1,2,3].map(containers);SCN.crane=crane()}
   if(snow)SCN.pine=pine();
   if(sc==='industry')SCN.chim=chimney();
@@ -119,7 +119,7 @@ function addRoad(e,h,l,curve,hill){const sy=lastY(),ey=sy+hill*SEG,t=e+h+l;
 let builtTrack=null,builtLang=null;
 function build(track){
   TH=track.theme;builtTrack=track.id;builtLang=window.LANG;if(SCN.id===track.id&&SCN.lang!==window.LANG)SCN.id=null;scenery(track);SCN.lang=window.LANG;WEATHER=track.weather||'clear';initWeather();
-  const li=window.LANG==='en'?1:0;
+  const li=window.LANG==='ru'?0:1;
   SIGNS=track.signs.map(s=>sign(s[li],s[2]));ARCH=archImg(T('finish'));
   segs=[];addRoad(0,70,0,0,0);track.plan.forEach(a=>addRoad(...a));track.plan.forEach(a=>addRoad(a[0],a[1],a[2],-a[3],-a[4]));
   addRoad(0,90,0,0,0);FIN=segs.length;addRoad(0,DRAW+120,0,0,0);FINZ=FIN*SEG;
