@@ -15,6 +15,7 @@ text:{lessonW:'第', lessonTip:'在 Curious Fox 免费课程里学更多类似�
   goalDone:'任务完成！', goalFail:'任务失败。再试一次！', g_place:n=>n===1?'获得第 1 名':'进入前 '+n+' 名', g_kos:n=>'撞毁 '+n+' 辆车', g_combo:n=>'连续撞毁 '+n+' 辆（8 秒内）',
   goal:'任务', bonus:'奖励', install:'安装到手机', chooseTrack:'选择赛道', lang:'语言', kmh:'公里/时', w_rain:'下雨', translate:'翻译', voice:'语音', dict:'赛车手词典', quiz:'做小测验', quizQ:'这是什么意思：', quizDone:'全部正确！车库 +1 星', quizRepeat:'测验已完成，星星归你了', quizWrong:'不太对。再试一次！', radio:'深夜电台', phraseDay:'每日一句', course:'Curious Fox 免费英语课', courseSoon:'Curious Fox 课程：链接即将上线', tapHint:'点一下单词：看翻译、听发音', spd:'速度', accel:'加速', everyday:'日常英语', listen:'听', dictEmpty:'完成第一章，这里就会出现短语。', qOf:'问题 ', dictStar:'测验之星', w_snow:'下雪，路滑！', w_smoke:'烟雾', w_clear:'晴朗的夜晚', unlockCar:'车库里有新车：', boss:'BOSS'},
 t:{
+  'Sound fix for phones: sound and voices now work in the installed app, even in silent mode on iPhone.':'修复了手机上的声音：安装后的游戏里音效和语音恢复正常，iPhone 静音模式下也能播放。',
   'Every chapter now links to a free Curious Fox lesson on the same topic, and lessons can open a chapter right away.':'每一章现在都链接到同主题的 Curious Fox 免费课，课程里也能直接打开对应章节。',
   "Settings: turn off phrases during races and move your progress to a new phone with a code.":"设置：可以关闭比赛中的短语卡片，并用代码把进度转移到新手机。",
   'Fox':'狐狸', 'Curious Fox\'s own car. Race the Daily 7 days in a row.':'Curious Fox 的专属赛车。连续 7 天参加每日赛。', 'Race clips for TikTok, the Daily Race with streak rewards, and Repeat after Mira with your microphone.':'TikTok 比赛短视频、带连续奖励的每日赛，以及用麦克风跟读 Mira。',

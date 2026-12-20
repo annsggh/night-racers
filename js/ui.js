@@ -58,7 +58,14 @@ addEventListener('keydown',e=>{
 const synth=window.speechSynthesis;let enVoice=null;
 function pickVoice(){try{const vs=synth.getVoices().filter(v=>/^en/i.test(v.lang));enVoice=vs.find(v=>/en-US/i.test(v.lang)&&/Google|Samantha|Natural|Aria|Jenny/i.test(v.name))||vs.find(v=>/en-US/i.test(v.lang))||vs[0]||null}catch(e){}}
 if(synth){pickVoice();synth.onvoiceschanged=pickVoice}
-function speak(text,v){if(!synth||window.MUTED)return;try{synth.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='en-US';if(enVoice)u.voice=enVoice;u.pitch=v&&v.pitch||1;u.rate=v&&v.rate||1;synth.speak(u)}catch(e){}}
+let synthReady=false;
+function wakeSynth(){if(!synth||synthReady)return;synthReady=true;try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;synth.speak(u)}catch(e){}}
+['pointerdown','touchend','keydown'].forEach(t=>addEventListener(t,wakeSynth,{capture:true,passive:true}));
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){try{synth&&synth.cancel()}catch(e){}}});
+function speak(text,v){if(!synth||window.MUTED)return;try{if(!enVoice)pickVoice();const busy=synth.speaking||synth.pending;synth.cancel();if(synth.paused)synth.resume();
+  const go=()=>{try{const u=new SpeechSynthesisUtterance(text);u.lang='en-US';if(enVoice)u.voice=enVoice;u.pitch=v&&v.pitch||1;u.rate=v&&v.rate||1;synth.speak(u)}catch(e){}};
+  // Android Chrome теряет фразу, если speak() идёт сразу за cancel(): даём паузу.
+  if(busy)setTimeout(go,120);else go()}catch(e){}}
 function stopSpeak(){try{synth&&synth.cancel()}catch(e){}}
 function toolLabels(){$('tTr').textContent=T('translate')+': '+(save.tr?T('on'):T('off'));$('tVoice').textContent=T('voice')+': '+(save.voice?T('on'):T('off'))}
 function renderLine(en){$('sayText').innerHTML=en.split(/(\s+)/).map(t=>{const w=t.toLowerCase().replace(/[^a-z']/g,'').replace(/^'+|'+$/g,'');return w?'<span class="w" data-w="'+esc(w)+'">'+esc(t)+'</span>':esc(t)}).join('');
@@ -126,13 +133,14 @@ $('clipSave').addEventListener('click',()=>{const f=clipFile();if(!f)return;try{
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 const norm=t=>t.toLowerCase().replace(/[^a-z' ]/g,' ').split(/\s+/).filter(Boolean);
 function repeatAfter(target,out){if(!SR){out.textContent=T('noMic');return}stopSpeak();let r;try{r=new SR()}catch(e){out.textContent=T('noMic');return}
-  r.lang='en-US';r.interimResults=false;r.maxAlternatives=3;out.textContent=T('listening');
+  window.audioSession&&window.audioSession('play-and-record');r.lang='en-US';r.interimResults=false;r.maxAlternatives=3;out.textContent=T('listening');
+  r.onend=()=>{window.audioSession&&window.audioSession('playback')};
   r.onresult=e=>{const alts=[...e.results[0]].map(a=>a.transcript);const want=norm(target);let best=null,bs=-1;
     for(const a of alts){const got=norm(a);const pool=got.slice();let hit=0;const marks=want.map(w=>{const i=pool.indexOf(w);if(i>=0){pool.splice(i,1);hit++;return 1}return 0});const sc=hit/want.length;if(sc>bs){bs=sc;best={a,marks}}}
     const ok=bs>=.7;if(ok){save.boost=true;store()}
     const tw=target.split(/\s+/);out.innerHTML=esc(T('heard'))+'«'+esc(best.a)+'» — '+tw.map((w,i)=>'<span class="'+(best.marks[i]?'hit':'miss')+'">'+esc(w)+'</span>').join(' ')+'<br><b class="'+(ok?'ok':'bad')+'">'+esc(ok?T('great'):T('tryAgain'))+'</b>'};
   r.onerror=e=>{out.textContent=e.error==='no-speech'?T('tryAgain'):T('noMic')};
-  try{r.start()}catch(e){out.textContent=T('noMic')}}
+  try{r.start()}catch(e){window.audioSession&&window.audioSession('playback');out.textContent=T('noMic')}}
 $('tRepeat').hidden=!SR;
 $('tRepeat').addEventListener('click',()=>{if(talk&&talk.cur)repeatAfter(talk.cur[1],$('repRes'))});
 

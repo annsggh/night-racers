@@ -171,7 +171,13 @@ function tell(text,d=4){hint.textContent=text;hint.classList.add('on');hintT=d}
 // ---------- звук ----------
 let AC=null,eng=null,engG=null,OUT=null,OUTS=null;
 const muted=()=>!!window.MUTED;
-function audio(){if(AC){if(AC.state==='suspended')AC.resume();return}try{AC=new (window.AudioContext||window.webkitAudioContext)();eng=AC.createOscillator();eng.type='sawtooth';const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=700;engG=AC.createGain();engG.gain.value=0;OUT=AC.createGain();OUT.connect(AC.destination);try{OUTS=AC.createMediaStreamDestination();OUT.connect(OUTS)}catch(e){}eng.connect(f);f.connect(engG);engG.connect(OUT);eng.start()}catch(e){AC=null}}
+// Телефоны: iOS глушит Web Audio беззвучным режимом и после сворачивания оставляет звук в состоянии
+// 'interrupted'. Просим режим «воспроизведение» и будим звук на каждом касании.
+function audioSession(type){try{if(navigator.audioSession&&navigator.audioSession.type!==type)navigator.audioSession.type=type}catch(e){}}
+audioSession('playback');
+window.audioSession=audioSession;
+function audio(){audioSession('playback');if(AC){if(AC.state!=='running'&&AC.state!=='closed')AC.resume().catch(()=>{});return}try{AC=new (window.AudioContext||window.webkitAudioContext)();
+  try{const b=AC.createBuffer(1,1,22050),s=AC.createBufferSource();s.buffer=b;s.connect(AC.destination);s.start(0)}catch(e){}if(AC.state!=='running')AC.resume().catch(()=>{});eng=AC.createOscillator();eng.type='sawtooth';const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=700;engG=AC.createGain();engG.gain.value=0;OUT=AC.createGain();OUT.connect(AC.destination);try{OUTS=AC.createMediaStreamDestination();OUT.connect(OUTS)}catch(e){}eng.connect(f);f.connect(engG);engG.connect(OUT);eng.start()}catch(e){AC=null}}
 function beep(fr,d,type='square',v=.12,delay=0){if(!AC||muted())return;const o=AC.createOscillator(),g=AC.createGain(),s=AC.currentTime+delay;o.type=type;o.frequency.value=fr;g.gain.setValueAtTime(v,s);g.gain.exponentialRampToValueAtTime(.001,s+d);o.connect(g);g.connect(OUT||AC.destination);o.start(s);o.stop(s+d+.02)}
 
 // ---------- управление ----------
@@ -182,6 +188,7 @@ addEventListener('keydown',e=>{
   if(e.code==='Escape'||e.code==='KeyP')togglePause();
 });
 addEventListener('keyup',e=>{if(KEYMAP[e.code])K[KEYMAP[e.code]]=0});
+['pointerdown','touchend','keydown'].forEach(t=>addEventListener(t,()=>audio(),{capture:true,passive:true}));
 addEventListener('blur',()=>{for(const k in K)K[k]=0;if(state==='race'||state==='count')togglePause(true)});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&(state==='race'||state==='count'))togglePause(true)});
 document.querySelectorAll('#touch button').forEach(b=>{const k=b.dataset.k;

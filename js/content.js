@@ -7,10 +7,11 @@
 // ============================================================
 window.GAME = {};
 
-GAME.VERSION = '1.8.0';
+GAME.VERSION = '1.8.1';
 
 // Что нового: показывается в меню. Новое сверху.
 GAME.NEWS = [
+  {v:'1.8.1', ru:'Починили звук на телефонах: в установленной игре снова работают звук и голоса, даже в беззвучном режиме iPhone.', en:'Sound fix for phones: sound and voices now work in the installed app, even in silent mode on iPhone.'},
   {v:'1.8.0', ru:'В «Словаре гонщика» у каждой главы есть урок Curious Fox по теме, а из уроков можно сразу открыть главу.', en:'Every chapter now links to a free Curious Fox lesson on the same topic, and lessons can open a chapter right away.'},
   {v:'1.7.0', ru:'Настройки: можно выключить фразы во время гонки и перенести прогресс на новый телефон по коду.', en:'Settings: turn off phrases during races and move your progress to a new phone with a code.'},
   {v:'1.6.0', ru:'Клип заезда для TikTok, «Заезд дня» с серией и наградами, «Повтори за Мирой» с микрофоном.', en:'Race clips for TikTok, the Daily Race with streak rewards, and Repeat after Mira with your microphone.'},

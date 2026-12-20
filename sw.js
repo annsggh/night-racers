@@ -2,7 +2,7 @@
 // никогда не меняй этот ключ и не очищай localStorage при обновлении.
 // При КАЖДОМ обновлении игры поменяй номер в CACHE,
 // чтобы у игроков скачалась новая версия.
-const CACHE = 'night-race-1.8.0';
+const CACHE = 'night-race-1.8.1';
 const FILES = ['./', 'index.html', 'js/content.js', 'js/game.js', 'js/ui.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/fox.webp',
   'js/i18n.js', 'js/lang/en.js', 'js/lang/es.js', 'js/lang/fr.js', 'js/lang/de.js', 'js/lang/it.js', 'js/lang/zh.js'];
