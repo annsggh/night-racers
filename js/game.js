@@ -170,7 +170,7 @@ function say(text,d=1.2){msg.textContent=text;msg.classList.add('on');msgT=d}
 function tell(text,d=4){hint.textContent=text;hint.classList.add('on');hintT=d}
 
 // ---------- звук ----------
-let AC=null,eng=null,engG=null,OUT=null,OUTS=null;
+let AC=null,eng=null,engG=null,OUT=null,OUTS=null,eng2=null;
 const muted=()=>!!window.MUTED;
 // Телефоны: iOS глушит Web Audio беззвучным режимом и после сворачивания оставляет звук в состоянии
 // 'interrupted'. Просим режим «воспроизведение» и будим звук на каждом касании.
@@ -178,7 +178,7 @@ function audioSession(type){try{if(navigator.audioSession&&navigator.audioSessio
 audioSession('playback');
 window.audioSession=audioSession;
 function audio(){audioSession('playback');if(AC){if(AC.state!=='running'&&AC.state!=='closed')AC.resume().catch(()=>{});return}try{AC=new (window.AudioContext||window.webkitAudioContext)();
-  try{const b=AC.createBuffer(1,1,22050),s=AC.createBufferSource();s.buffer=b;s.connect(AC.destination);s.start(0)}catch(e){}if(AC.state!=='running')AC.resume().catch(()=>{});eng=AC.createOscillator();eng.type='sawtooth';const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=700;engG=AC.createGain();engG.gain.value=0;OUT=AC.createGain();OUT.connect(AC.destination);try{OUTS=AC.createMediaStreamDestination();OUT.connect(OUTS)}catch(e){}eng.connect(f);f.connect(engG);engG.connect(OUT);eng.start()}catch(e){AC=null}}
+  try{const b=AC.createBuffer(1,1,22050),s=AC.createBufferSource();s.buffer=b;s.connect(AC.destination);s.start(0)}catch(e){}if(AC.state!=='running')AC.resume().catch(()=>{});eng=AC.createOscillator();eng.type='sawtooth';const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=700;engG=AC.createGain();engG.gain.value=0;OUT=AC.createGain();OUT.connect(AC.destination);try{OUTS=AC.createMediaStreamDestination();OUT.connect(OUTS)}catch(e){}eng.connect(f);f.connect(engG);try{eng2=AC.createOscillator();eng2.type='square';const f2=AC.createBiquadFilter();f2.type='bandpass';f2.frequency.value=900;f2.Q.value=.8;const g2=AC.createGain();g2.gain.value=.35;eng2.connect(f2);f2.connect(g2);g2.connect(engG);eng2.start()}catch(e){}engG.connect(OUT);eng.start()}catch(e){AC=null}}
 function beep(fr,d,type='square',v=.12,delay=0){if(!AC||muted())return;const o=AC.createOscillator(),g=AC.createGain(),s=AC.currentTime+delay;o.type=type;o.frequency.value=fr;g.gain.setValueAtTime(v,s);g.gain.exponentialRampToValueAtTime(.001,s+d);o.connect(g);g.connect(OUT||AC.destination);o.start(s);o.stop(s+d+.02)}
 
 // ---------- управление ----------
@@ -288,7 +288,7 @@ function update(dt){
   shake=Math.max(0,shake-dt);if(recBannerT>0&&state!=='race')recBannerT-=dt;
   if(msgT>0){msgT-=dt;if(msgT<=0)msg.classList.remove('on')}
   if(hintT>0){hintT-=dt;if(hintT<=0)hint.classList.remove('on')}
-  if(AC&&eng){const on=!muted()&&!paused&&(state==='race'||state==='done'||state==='count');eng.frequency.setTargetAtTime(45+speed/MAXS*110+(nitroOn?35:0),AC.currentTime,.06);engG.gain.setTargetAtTime(on?.05:0,AC.currentTime,.1)}
+  if(AC&&eng){const on=!muted()&&!paused&&(state==='race'||state==='done'||state==='count');const ef=45+speed/MAXS*110+(nitroOn?35:0);eng.frequency.setTargetAtTime(ef,AC.currentTime,.06);if(eng2)eng2.frequency.setTargetAtTime(ef*4,AC.currentTime,.06);engG.gain.setTargetAtTime(on?.05:0,AC.currentTime,.1)}
   return nitroOn;
 }
 
@@ -393,6 +393,8 @@ const api={
   menu(trackId,car){state='menu';paused=false;$('pause').classList.remove('show');document.body.classList.remove('racing');rivals=[];if(car)setCar(car);
     const tk=trackById(trackId);if(builtTrack!==tk.id||builtLang!==window.LANG)build(tk);pos=0;msg.classList.remove('on');hint.classList.remove('on')},
   // начать гонку: {track, car, boss, onFinish}
+  soundTest(){audio();const was=window.MUTED;window.MUTED=false;beep(660,.18,'square',.2);beep(880,.18,'square',.2,.22);beep(1320,.3,'square',.2,.44);window.MUTED=was;return AC?AC.state:'none'},
+  get audioState(){return AC?AC.state:'none'},
   start(o){audio();setCar(o.car);GLOW=o.glow||null;build(trackById(o.track));reset(o);if(o.nitroFull)nitro=1;onFinish=o.onFinish;state='count';count=3.6;paused=false;lastCount=4;recBannerT=0;recStop();if(o.clip!==false)recStart(o.rec);
     document.body.classList.add('racing');msg.classList.remove('on');{const tk=trackById(o.track);tell(tr(tk.city)+' · '+T('w_'+(tk.weather||'clear')),3.2)}document.activeElement?.blur?.()},
   get state(){return state},get pos(){return pos},get place(){return place},get speed(){return speed},get px(){return px},get kos(){return kos},get score(){return score},get rivals(){return rivals},K,

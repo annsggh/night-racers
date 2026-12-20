@@ -277,12 +277,23 @@ function renderQuick(){
 
 // ---------- настройки: карточки фраз и перенос прогресса ----------
 const CODE_PREFIX='CFR1-';
-function renderSettings(){$('setCards').textContent=T('cardsToggle')+': '+(save.cards===false?T('off'):T('on'));$('setIn').placeholder=T('importPh');$('setMsg').textContent='';
+function renderSettings(){$('sndOut').textContent='';$('setVer').textContent=T('version')+' '+GAME.VERSION+(matchMedia('(display-mode: standalone)').matches?' · app':'');$('setCards').textContent=T('cardsToggle')+': '+(save.cards===false?T('off'):T('on'));$('setIn').placeholder=T('importPh');$('setMsg').textContent='';
   $('setCode').hidden=true;$('setCopy').hidden=true;importArmed=false;$('setImport').textContent=T('importBtn')}
 $('setCards').addEventListener('click',()=>{save.cards=save.cards===false;store();renderSettings()});
 function exportCode(){const data=Object.assign({},save);return CODE_PREFIX+btoa(unescape(encodeURIComponent(JSON.stringify(data))))}
 $('setExport').addEventListener('click',()=>{const c=$('setCode');c.value=exportCode();c.hidden=false;$('setCopy').hidden=false;c.focus();c.select()});
 $('setCopy').addEventListener('click',async()=>{const c=$('setCode');try{await navigator.clipboard.writeText(c.value);$('setMsg').textContent=T('copied')}catch(e){c.focus();c.select();$('setMsg').textContent=T('copyFail')}});
+// Проверка звука: бип через игру + голос, и понятный итог, что работает, а что нет.
+$('setSound').addEventListener('click',()=>{const out=$('sndOut');const lines=[];
+  if(window.MUTED){window.MUTED=save.muted=false;store();applyLang();lines.push('✓ '+T('sndUnmuted'))}
+  const st=Race.soundTest();lines.push((st==='running'?'✓ ':'✗ ')+T('sndBeep')+' ('+st+')');
+  let vs=[];try{vs=synth?synth.getVoices():[]}catch(e){}const en=vs.filter(v=>/^en/i.test(v.lang)).length;
+  lines.push((synth?'✓ ':'✗ ')+T('sndVoices')+': '+vs.length+' ('+T('sndEn')+': '+en+')');out.textContent=lines.join('\n')+'\n…';
+  if(!synth){out.textContent=lines.join('\n')+'\n'+T('sndNoVoice')+'\n'+T('sndHint');return}
+  let done=false;const fin=ok=>{if(done)return;done=true;lines.push((ok?'✓ ':'✗ ')+(ok?T('sndSpoke'):T('sndVoiceErr')));if(!ok||!en)lines.push(T('sndNoVoice'));lines.push(T('sndHint'));out.textContent=lines.join('\n')};
+  try{synth.cancel();if(synth.paused)synth.resume();setTimeout(()=>{try{const u=new SpeechSynthesisUtterance('Hello! This is Curious Fox. Can you hear me?');u.lang='en-US';if(enVoice)u.voice=enVoice;
+    u.onstart=()=>fin(true);u.onerror=()=>fin(false);synth.speak(u);setTimeout(()=>fin(synth.speaking),4000)}catch(e){fin(false)}},150)}catch(e){fin(false)}});
+
 let importArmed=false;
 function parseCode(txt){txt=(txt||'').replace(/\s+/g,'');if(!txt.startsWith(CODE_PREFIX))return null;
   try{const d=JSON.parse(decodeURIComponent(escape(atob(txt.slice(CODE_PREFIX.length)))));if(!d||typeof d!=='object'||Array.isArray(d)||typeof d.stars!=='object'||!d.stars)return null;
