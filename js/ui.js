@@ -1,5 +1,5 @@
 // ============================================================
-//  НОЧНЫЕ ГОНКИ — МЕНЮ, СЮЖЕТ, ГАРАЖ, СОХРАНЕНИЕ, ЯЗЫК
+//  ГОНКИ CURIOUS FOX — МЕНЮ, СЮЖЕТ, ГАРАЖ, СОХРАНЕНИЕ, ЯЗЫК
 // ============================================================
 (function(){
 const $=id=>document.getElementById(id);
@@ -86,7 +86,7 @@ function answer(k,btn){const q=quiz.qs[quiz.i];if(q.done)return;q.done=1;const o
     $('dBtns').innerHTML=(all?'':'<button class="big" id="dQuiz" data-primary>'+esc(T('again'))+'</button>')+'<button class="'+(all?'big':'sec')+'" id="dBack">'+esc(dictFromStory?T('next'):T('back'))+'</button>';
     if(!all)$('dQuiz').addEventListener('click',startQuiz);$('dBack').addEventListener('click',dictExit);quiz=null},900)}
 function dictExit(){if(dictFromStory){renderStory();show('sStory')}else{renderDictList();show('sDictList')}}
-function renderDictList(){const done=GAME.CHAPTERS.map((c,i)=>[c,i]).filter(([c])=>starsOf(c.id)[0]);
+function renderDictList(){const done=GAME.CHAPTERS.map((c,i)=>[c,i]).filter(([c,i])=>unlocked(i));
   $('dlList').innerHTML=done.length?done.map(([c,i])=>'<button class="ch" data-i="'+i+'"><span class="n">'+(i+1)+'</span><span class="tt"><b>'+esc(tr(c.title))+'</b>'+esc(c.words.map(w=>w[0]).join(' · '))+'</span><span class="st">'+(save.quiz[c.id]?'★':'<span class="off">★</span>')+'</span></button>').join(''):'<p class="tip">'+esc(T('dictEmpty'))+'</p>';
   $('dlList').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>openDict(+b.dataset.i,false)))}
 
@@ -197,7 +197,17 @@ function renderQuick(){
 let installEvt=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;$('bInstall').hidden=false});
 $('bInstall').addEventListener('click',async()=>{if(!installEvt)return;installEvt.prompt();try{await installEvt.userChoice}catch(e){}installEvt=null;$('bInstall').hidden=true});
-if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
+// Обновления: новая версия ставится сама, прогресс (localStorage) остаётся.
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(e){}
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){try{
+  const hadSW=!!navigator.serviceWorker.controller;let reloading=false;
+  navigator.serviceWorker.register('sw.js').then(reg=>{
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')reg.update().catch(()=>{})});
+  }).catch(()=>{});
+  // Новая версия взяла управление: перезагружаем, только если игрок в меню (гонку не прерываем).
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!hadSW||reloading)return;const go=()=>{if(reloading)return;reloading=true;location.reload()};
+    if(cur==='sMenu')go();else{const t=setInterval(()=>{if(cur==='sMenu'){clearInterval(t);go()}},1000)}});
+}catch(e){}}
 
 applyLang();
 document.fonts&&document.fonts.ready.then(()=>Race.menu('center',curCar()));

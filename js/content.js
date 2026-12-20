@@ -1,5 +1,5 @@
 // ============================================================
-//  НОЧНЫЕ ГОНКИ — ВЕСЬ КОНТЕНТ ИГРЫ
+//  ГОНКИ CURIOUS FOX — ВЕСЬ КОНТЕНТ ИГРЫ
 //  Чтобы выпустить обновление, обычно хватает изменить только этот файл:
 //  добавить машину в CARS, трассу в TRACKS, главу в CHAPTERS,
 //  поднять VERSION и написать, что нового, в NEWS.
@@ -7,10 +7,11 @@
 // ============================================================
 window.GAME = {};
 
-GAME.VERSION = '1.3.0';
+GAME.VERSION = '1.3.1';
 
 // Что нового: показывается в меню. Новое сверху.
 GAME.NEWS = [
+  {v:'1.3.1', ru:'Новое имя: «Гонки Curious Fox»! «Словарь гонщика» открыт сразу, а обновления приходят сами, прогресс сохраняется.', en:'New name: Curious Fox Racing! The Racer\'s Dictionary is open from the start, and updates arrive on their own with your progress kept.'},
   {v:'1.3.0', ru:'Учим английский: реплики вслух, перевод по нажатию на слово, «Словарь гонщика» с квизом и радио Curious Fox.', en:'Learn English: spoken lines, tap-to-hear words, the Racer\'s Dictionary quiz and Curious Fox radio.'},
   {v:'1.2.0', ru:'Пять разных городов: Мираж в пустыне, дождливая Гавань Бэй, снежные Морозные холмы и дымный Ржавый округ.', en:'Five different cities: desert Mirage, rainy Harbor Bay, snowy Frost Hills and smoky Rust District.'},
   {v:'1.1.0', ru:'Сюжет «Неоновый город»: 5 глав, гараж с тремя машинами, английский язык.', en:'Story "Neon City": 5 chapters, a garage with three cars, English language.'},
@@ -136,7 +137,7 @@ GAME.SOON = {ru:'Сезон 2 «Порт в огнях» — скоро!', en:'S
 
 // ---------- ТЕКСТЫ ИНТЕРФЕЙСА ----------
 GAME.TEXT = {
-  ru:{title:'Ночные гонки', story:'Сюжет', quick:'Свободный заезд', garage:'Гараж', back:'Назад', play:'В гонку!', next:'Дальше', again:'Ещё раз', menu:'В меню',
+  ru:{title:'Гонки Curious Fox', story:'Сюжет', quick:'Свободный заезд', garage:'Гараж', back:'Назад', play:'В гонку!', next:'Дальше', again:'Ещё раз', menu:'В меню',
       tagline:'Неоновый город. Нитро. Таран. Обгони всех до финиша!', news:'Что нового', locked:'Закрыто', needStars:'Нужно звёзд: ', stars:'Звёзды',
       chosen:'Выбрана', choose:'Выбрать', howTitle:'Как играть', howLead:'Машина едет сама. Обгони 5 соперников и первым доедь до финиша!',
       steer:'рулить', nitroKey:'нитро: супер-скорость', brake:'тормоз (почти не нужен)', space:'Пробел', nitroBtn:'НИТРО', brakeBtn:'Тормоз',
@@ -150,7 +151,7 @@ GAME.TEXT = {
       resPlace:'Место', of:'из', resKos:'Разбито машин', resScore:'Очки', best:'Лучший счёт: ', record:' — рекорд!', scoreHelp:'За 1-е место +500 очков, за каждый таран +100 (подряд — ×2, ×3…).',
       goalDone:'Задание выполнено!', goalFail:'Задание не выполнено. Попробуй ещё раз!', g_place:n=>n===1?'Займи 1-е место':'Финишируй не ниже '+n+'-го места', g_kos:n=>'Разбей машин: '+n, g_combo:n=>'Разбей '+n+' подряд (за 8 секунд)',
       goal:'Задание', bonus:'Бонус', install:'Установить на телефон', chooseTrack:'Выбери трассу', lang:'English', kmh:'км/ч', w_rain:'дождь', translate:'Перевод', voice:'Голос', dict:'Словарь гонщика', quiz:'Пройти квиз', quizQ:'Что значит:', quizDone:'Все ответы верны! +1 звезда в гараж', quizRepeat:'Квиз уже пройден, звезда у тебя', quizWrong:'Не совсем. Попробуй ещё раз!', radio:'Ночное радио', phraseDay:'Фраза дня', course:'Бесплатный курс английского от Curious Fox', courseSoon:'Курс Curious Fox — ссылка скоро', tapHint:'Нажми на слово: перевод и произношение', listen:'Слушать', dictEmpty:'Пройди первую главу, и здесь появятся фразы.', qOf:'Вопрос ', dictStar:'Звезда за квиз',  w_snow:'снег, скользко!', w_smoke:'дым', w_clear:'ясно', unlockCar:'Новая машина в гараже: ', boss:'БОСС'},
-  en:{title:'Night Racers', story:'Story', quick:'Quick race', garage:'Garage', back:'Back', play:'Race!', next:'Next', again:'Retry', menu:'Menu',
+  en:{title:'Curious Fox Racing', story:'Story', quick:'Quick race', garage:'Garage', back:'Back', play:'Race!', next:'Next', again:'Retry', menu:'Menu',
       tagline:'Neon city. Nitro. Takedowns. Beat everyone to the finish!', news:'What\'s new', locked:'Locked', needStars:'Stars needed: ', stars:'Stars',
       chosen:'Selected', choose:'Select', howTitle:'How to play', howLead:'The car drives itself. Beat 5 rivals and be first to the finish!',
       steer:'steer', nitroKey:'nitro: super speed', brake:'brake (rarely needed)', space:'Space', nitroBtn:'NITRO', brakeBtn:'Brake',
