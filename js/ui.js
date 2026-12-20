@@ -45,7 +45,7 @@ $('muteBtn').addEventListener('click',()=>{window.MUTED=save.muted=!window.MUTED
 addEventListener('keydown',e=>{if(e.code==='KeyM')$('muteBtn').click()});
 
 // ---------- экраны ----------
-const screens=['sMenu','sStory','sTalk','sHow','sResult','sGarage','sQuick','sDict','sDictList'];
+const screens=['sSettings','sMenu','sStory','sTalk','sHow','sResult','sGarage','sQuick','sDict','sDictList'];
 let cur='sMenu';
 function show(id){hidePop();if(id!=='sTalk'&&id!=='sDict')stopSpeak();screens.forEach(s=>$(s).classList.toggle('show',s===id));cur=id;$('muteBtn').style.display=id?'':'';
   if(id){const p=$(id).querySelector('[data-primary]:not([hidden])')||$(id).querySelector('button');setTimeout(()=>p&&p.focus({preventScroll:true}),30)}}
@@ -135,6 +135,7 @@ $('tRepeat').addEventListener('click',()=>{if(talk&&talk.cur)repeatAfter(talk.cu
 // ---------- меню ----------
 $('bStory').addEventListener('click',()=>{renderStory();show('sStory')});
 $('bGarage').addEventListener('click',()=>{renderGarage();show('sGarage')});
+$('bSettings').addEventListener('click',()=>{renderSettings();show('sSettings')});
 $('bDaily').addEventListener('click',()=>{chapterIdx=-2;beginRace()});
 $('bDict').addEventListener('click',()=>{renderDictList();show('sDictList')});
 $('bQuick').addEventListener('click',()=>{renderQuick();show('sQuick')});
@@ -251,10 +252,31 @@ function renderQuick(){
   box.addEventListener('click',()=>{if(cur)speak(cur.en,GAME.PEOPLE.dj.voice)});
   let last=performance.now();
   setInterval(()=>{const now=performance.now(),dt=(now-last)/1000;last=now;
-    const racing=document.body.classList.contains('racing')&&!pause.classList.contains('show');
+    const racing=document.body.classList.contains('racing')&&!pause.classList.contains('show')&&save.cards!==false;
     if(!racing){box.classList.remove('on');shown=0;if(!document.body.classList.contains('racing'))next=8;return}
     if(shown>0){shown-=dt;if(shown<=0)box.classList.remove('on');return}
     next-=dt;if(next<=0){if(hint.classList.contains('on')){next=1.5;return}showOne();next=20}},250)})();
+
+// ---------- настройки: карточки фраз и перенос прогресса ----------
+const CODE_PREFIX='CFR1-';
+function renderSettings(){$('setCards').textContent=T('cardsToggle')+': '+(save.cards===false?T('off'):T('on'));$('setIn').placeholder=T('importPh');$('setMsg').textContent='';
+  $('setCode').hidden=true;$('setCopy').hidden=true;importArmed=false;$('setImport').textContent=T('importBtn')}
+$('setCards').addEventListener('click',()=>{save.cards=save.cards===false;store();renderSettings()});
+function exportCode(){const data=Object.assign({},save);return CODE_PREFIX+btoa(unescape(encodeURIComponent(JSON.stringify(data))))}
+$('setExport').addEventListener('click',()=>{const c=$('setCode');c.value=exportCode();c.hidden=false;$('setCopy').hidden=false;c.focus();c.select()});
+$('setCopy').addEventListener('click',async()=>{const c=$('setCode');try{await navigator.clipboard.writeText(c.value);$('setMsg').textContent=T('copied')}catch(e){c.focus();c.select();$('setMsg').textContent=T('copyFail')}});
+let importArmed=false;
+function parseCode(txt){txt=(txt||'').replace(/\s+/g,'');if(!txt.startsWith(CODE_PREFIX))return null;
+  try{const d=JSON.parse(decodeURIComponent(escape(atob(txt.slice(CODE_PREFIX.length)))));if(!d||typeof d!=='object'||Array.isArray(d)||typeof d.stars!=='object'||!d.stars)return null;
+    for(const k of Object.keys(d.stars)){const v=d.stars[k];if(!Array.isArray(v))return null;d.stars[k]=[0,1,2].map(i=>v[i]?1:0)}
+    if(d.quiz&&typeof d.quiz!=='object')return null;if(d.daily&&typeof d.daily!=='object')return null;return d}catch(e){return null}}
+$('setImport').addEventListener('click',()=>{const d=parseCode($('setIn').value);if(!d){importArmed=false;$('setImport').textContent=T('importBtn');$('setMsg').textContent=T('importBad');return}
+  if(!importArmed){importArmed=true;$('setMsg').textContent='';$('setImport').textContent=T('importConfirm');return}
+  const keep=['lang','muted','car','stars','quiz','how','best','tr','voice','daily','boost','cards','ph'];const nd={};for(const k of keep)if(k in d)nd[k]=d[k];
+  for(const k of Object.keys(save))delete save[k];Object.assign(save,{lang:window.LANG,muted:false,car:'osa',stars:{},quiz:{},how:true,best:0,tr:true,voice:true,daily:{last:'',streak:0,max:0,best:0,bestDay:''},boost:false},nd);
+  save.daily=Object.assign({last:'',streak:0,max:0,best:0,bestDay:''},save.daily||{});store();
+  window.LANG=save.lang||window.LANG;window.MUTED=!!save.muted;applyLang();Race.menu('center',curCar());$('setIn').value='';importArmed=false;$('setImport').textContent=T('importBtn');$('setMsg').textContent=T('importOk')});
+$('setIn').addEventListener('input',()=>{importArmed=false;$('setImport').textContent=T('importBtn')});
 
 // ---------- установка как приложение ----------
 let installEvt=null;

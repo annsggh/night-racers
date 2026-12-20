@@ -117,6 +117,7 @@ small{color:#a59fcc;font-size:14px}
 #touch .b{font-size:14px}
 #touch .g{display:flex;gap:12px}
 .mob{display:none}
+.code{display:block;width:100%;min-height:84px;margin:10px 0;border-radius:12px;border:2px solid rgba(255,255,255,.25);background:rgba(255,255,255,.06);color:var(--ink);font:14px/1.4 ui-monospace,Menlo,monospace;padding:10px;word-break:break-all;-webkit-user-select:text;user-select:text}
 .say .w{cursor:pointer;border-bottom:2px dotted rgba(25,211,255,.5);border-radius:2px}
 .say .w:hover,.say .w.on{background:rgba(25,211,255,.25)}
 .sub{color:#a59fcc;font-size:15px;margin-top:6px}
@@ -167,6 +168,7 @@ small{color:#a59fcc;font-size:14px}
       <button class="sec" id="bQuick" data-t="quick"></button>
       <button class="sec" id="bGarage" data-t="garage"></button>
       <button class="sec" id="bDict" data-t="dict"></button>
+      <button class="sec" id="bSettings" data-t="settings"></button>
       <button class="sec" id="bInstall" data-t="install" hidden></button>
     </div>
     <div class="news" id="news"></div>
@@ -247,6 +249,19 @@ small{color:#a59fcc;font-size:14px}
     <div class="list" id="dlList"></div>
     <button class="sec" data-back data-t="back"></button>
   </div></div>
+  <!-- Настройки -->
+  <div id="sSettings" class="scr"><div class="card">
+    <h2 data-t="settings"></h2>
+    <div class="row" style="margin-bottom:18px"><button class="sec" id="setCards"></button></div>
+    <h3 data-t="transfer"></h3>
+    <p class="tip" data-t="transferHelp"></p>
+    <div class="row"><button class="sec" id="setExport" data-t="exportBtn"></button><button class="sec" id="setCopy" data-t="copy" hidden></button></div>
+    <textarea id="setCode" class="code" readonly hidden></textarea>
+    <textarea id="setIn" class="code" spellcheck="false"></textarea>
+    <div class="row"><button class="sec" id="setImport" data-t="importBtn"></button></div>
+    <p class="tip" id="setMsg" aria-live="polite"></p>
+    <button class="big" data-back data-t="back" data-primary></button>
+  </div></div>
   <div id="wpop" hidden></div>
 
   <div id="pause" class="scr"><div class="card">
@@ -254,15 +269,15 @@ small{color:#a59fcc;font-size:14px}
     <div class="row"><button id="resume" class="big" data-t="resume" data-primary></button><button id="pMenu" class="sec" data-t="menu"></button></div>
   </div></div>
 </div>
-<script src="js/content.js?v=1.6.0"></script>
-<script src="js/i18n.js?v=1.6.0"></script>
-<script src="js/lang/en.js?v=1.6.0"></script>
-<script src="js/lang/es.js?v=1.6.0"></script>
-<script src="js/lang/fr.js?v=1.6.0"></script>
-<script src="js/lang/de.js?v=1.6.0"></script>
-<script src="js/lang/it.js?v=1.6.0"></script>
-<script src="js/lang/zh.js?v=1.6.0"></script>
-<script src="js/game.js?v=1.6.0"></script>
-<script src="js/ui.js?v=1.6.0"></script>
+<script src="js/content.js?v=1.7.0"></script>
+<script src="js/i18n.js?v=1.7.0"></script>
+<script src="js/lang/en.js?v=1.7.0"></script>
+<script src="js/lang/es.js?v=1.7.0"></script>
+<script src="js/lang/fr.js?v=1.7.0"></script>
+<script src="js/lang/de.js?v=1.7.0"></script>
+<script src="js/lang/it.js?v=1.7.0"></script>
+<script src="js/lang/zh.js?v=1.7.0"></script>
+<script src="js/game.js?v=1.7.0"></script>
+<script src="js/ui.js?v=1.7.0"></script>
 </body>
 </html>
