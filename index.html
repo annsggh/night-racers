@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ночные гонки</title>
+<meta name="claude:search" content="Аркадная игра: ночные уличные гонки по неоновому городу с видом сзади на машину. Сюжет из глав с заданиями и звёздами, гараж с машинами, таран соперников на нитро ради очков. Машина газует сама, игрок рулит стрелками или кнопками на экране. Русский и английский язык, похоже на классические псевдо-3D аркадные гонки.">
+<meta name="description" content="Бесплатная аркадная игра: ночные гонки, нитро и таран. Night Racers — a free arcade street racing game.">
+<meta name="theme-color" content="#07051a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--y:#ffd21f;--p:#ff2d6f;--c:#19d3ff;--ink:#f4f1ff}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#07051a;color:var(--ink);font:16px/1.45 Rubik,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#game{position:fixed;inset:0}
+canvas{width:100%;height:100%;display:block}
+#hud{position:absolute;inset:0;pointer-events:none;font-family:'Russo One',Rubik,sans-serif;display:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+body.racing #hud{display:block}
+.box{position:absolute;background:rgba(8,6,26,.55);border-radius:14px;padding:6px 14px;text-shadow:0 2px 6px #000}
+#place{left:14px;top:12px;font-size:15px}
+#place>b{font-size:44px;line-height:1;color:var(--y)}
+#ko{font-size:15px;margin-top:2px}#ko b{color:#ff8a1f}
+#time{right:136px;top:12px;font-size:22px;padding:10px 14px}
+#prog{position:absolute;left:50%;top:22px;transform:translateX(-50%);width:min(36vw,480px);height:10px;background:rgba(255,255,255,.18);border-radius:6px}
+#prog .dot{position:absolute;top:50%;width:12px;height:12px;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 6px rgba(0,0,0,.8)}
+#prog .boss{width:16px;height:16px;border:2px solid #fff}
+#prog .me{width:20px;height:20px;background:var(--y);border:3px solid #140f30;z-index:2}
+#prog .flag{position:absolute;right:-6px;top:-22px;font-size:12px;font-family:Rubik;font-weight:800}
+#speed{right:14px;bottom:14px;text-align:right;font-size:14px}
+#speed b{font-size:52px;line-height:1;display:block}
+#nitro{left:14px;bottom:14px;width:min(40vw,270px);font-size:14px;padding:10px 14px}
+#nitro .bar{height:14px;border-radius:8px;background:rgba(255,255,255,.18);margin-top:6px;overflow:hidden}
+#nitro i{display:block;height:100%;width:50%;background:linear-gradient(90deg,var(--c),var(--p));border-radius:8px}
+#nitro.full i{box-shadow:0 0 12px var(--c)}
+#msg{position:absolute;top:28%;left:0;right:0;text-align:center;font-size:clamp(40px,9vw,104px);color:#fff;text-shadow:0 0 24px var(--p),0 4px 0 #140f30;opacity:0;transition:opacity .25s,transform .25s;transform:scale(.8)}
+#msg.on{opacity:1;transform:scale(1)}
+#hint{position:absolute;top:96px;left:50%;transform:translateX(-50%);background:rgba(8,6,26,.8);border:2px solid var(--c);padding:8px 18px;border-radius:24px;font:600 17px Rubik,sans-serif;opacity:0;transition:opacity .3s;max-width:calc(100% - 24px);width:max-content;text-align:center}
+#hint.on{opacity:1}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+.tb{position:absolute;top:12px;width:56px;height:56px;border-radius:14px;border:0;background:rgba(8,6,26,.6);color:#fff;font:13px Rubik;cursor:pointer;pointer-events:auto}
+#pauseBtn{right:72px;font-size:20px}
+#muteBtn{right:12px;z-index:5}
+.scr{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(6,4,20,.55);padding:max(16px,env(safe-area-inset-top)) 16px 16px;overflow:auto}
+.scr.show{display:flex}
+.card{background:rgba(16,12,40,.94);border:2px solid var(--p);border-radius:20px;padding:24px 26px;max-width:600px;width:100%;box-shadow:0 0 50px rgba(255,45,111,.35);margin:auto}
+h1,h2,h3{font-family:'Russo One',sans-serif;font-weight:400;line-height:1.05;margin:0 0 10px;color:var(--y);text-shadow:0 0 18px rgba(255,210,31,.4)}
+h1{font-size:clamp(40px,8vw,64px)}
+h2{font-size:clamp(30px,6vw,44px)}
+h3{font-size:22px;margin:0 0 4px}
+p{margin:0 0 14px}
+.lead{font-size:18px}
+.keys{display:grid;gap:12px;margin:0 0 16px}
+.k{display:flex;align-items:center;gap:10px;font-size:18px}
+.k b{font-weight:600;margin-left:6px}
+.key{display:inline-grid;place-items:center;min-width:50px;height:50px;padding:0 12px;border-radius:10px;background:#efeaff;color:#140f30;font:20px 'Russo One',sans-serif;box-shadow:0 4px 0 #8b84b8}
+.ram{background:rgba(255,138,31,.15);border:2px solid #ff8a1f;border-radius:12px;padding:10px 14px;font-size:17px}.ram b{color:#ff8a1f}
+.tip{color:#c9c2ee;font-size:16px}
+.big{font:22px 'Russo One',sans-serif;background:var(--y);color:#140f30;border:0;border-radius:14px;padding:14px 32px;cursor:pointer;box-shadow:0 5px 0 #b38f00;min-height:56px}
+.big:active{transform:translateY(3px);box-shadow:0 2px 0 #b38f00}
+.sec{font:18px 'Russo One',sans-serif;background:transparent;color:var(--ink);border:2px solid rgba(255,255,255,.35);border-radius:14px;padding:12px 22px;cursor:pointer;min-height:52px}
+button:focus-visible{outline:3px solid var(--c);outline-offset:3px}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+small{color:#a59fcc;font-size:14px}
+.stack{display:grid;gap:12px;margin:18px 0}
+.stack .big{width:100%}
+.mtop{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-top:14px}
+.news{font-size:14px;color:#c9c2ee;border-top:1px solid rgba(255,255,255,.15);padding-top:12px;margin-top:6px}
+.news b{color:var(--c)}
+.list{display:grid;gap:10px;margin:14px 0}
+.ch{display:flex;gap:14px;align-items:center;width:100%;text-align:left;background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.12);border-radius:14px;padding:12px 14px;color:var(--ink);font:16px Rubik;cursor:pointer;min-height:64px}
+.ch:hover:not(:disabled){border-color:var(--y)}
+.ch:disabled{opacity:.45;cursor:default}
+.ch .n{font:26px 'Russo One',sans-serif;color:var(--y);width:34px;text-align:center;flex:none}
+.ch .tt{flex:1}
+.ch .tt b{display:block;font:19px 'Russo One',sans-serif;font-weight:400}
+.ch .st{font-size:22px;letter-spacing:2px;color:var(--y);flex:none}
+.st .off{color:rgba(255,255,255,.25)}
+.soon{border-style:dashed;cursor:default;opacity:.8}
+.talk{display:flex;gap:16px;align-items:flex-start;margin:8px 0 18px;min-height:110px}
+.ava{width:76px;height:76px;border-radius:50%;display:grid;place-items:center;font:34px 'Russo One',sans-serif;color:#140f30;flex:none}
+.who{font:18px 'Russo One',sans-serif}
+.who small{font-family:Rubik;margin-left:6px}
+.say{font-size:19px;margin-top:6px}
+.goals{list-style:none;padding:0;margin:0 0 16px;display:grid;gap:8px}
+.goals li{display:flex;gap:10px;align-items:center;font-size:17px}
+.goals .s{color:var(--y);font-size:22px;width:24px;text-align:center;flex:none}
+.goals .s.off{color:rgba(255,255,255,.25)}
+.goals .tag{font-size:13px;color:#a59fcc;margin-left:auto}
+.res{font-size:20px;margin:0 0 6px}.res b{color:var(--c)}
+.ok{color:#2ee88a;font-weight:800}.bad{color:#ff8fa8;font-weight:800}
+.cars{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px;margin:14px 0}
+.car{background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.12);border-radius:14px;padding:12px;display:grid;gap:8px;text-align:center}
+.car.sel{border-color:var(--y)}
+.car canvas{width:100%;height:auto;aspect-ratio:240/140}
+.car b{font:20px 'Russo One',sans-serif;font-weight:400}
+.car p{font-size:14px;color:#c9c2ee;margin:0}
+.bars{display:grid;gap:4px;font-size:12px;text-align:left}
+.bars div{display:grid;grid-template-columns:64px 1fr;gap:6px;align-items:center}
+.bars i{height:8px;border-radius:4px;background:var(--c);display:block}
+.car button{min-height:44px;padding:8px 12px;font-size:16px}
+#touch{position:absolute;left:0;right:0;bottom:0;display:none;justify-content:space-between;padding:12px 12px max(12px,env(safe-area-inset-bottom));gap:10px;touch-action:none}
+#touch button{width:84px;height:84px;border-radius:50%;border:2px solid rgba(255,255,255,.5);background:rgba(20,15,48,.6);color:#fff;font:24px 'Russo One',sans-serif;touch-action:none}
+#touch .n{background:rgba(25,211,255,.35);font-size:15px}
+#touch .b{font-size:14px}
+#touch .g{display:flex;gap:12px}
+.mob{display:none}
+@media (pointer:coarse){body.racing #touch{display:flex}#speed,#nitro{bottom:112px}.mob{display:block}.desk{display:none}}
+@media (max-width:640px){#time{display:none}#prog{width:40vw}#speed b{font-size:40px}#hint{top:110px}}
+@media (prefers-reduced-motion:reduce){#msg{transition:none}}
+</style>
+</head>
+<body>
+<div id="game">
+  <canvas id="c"></canvas>
+  <div id="hud">
+    <div id="place" class="box"><b id="pl">6</b> / 6 <span data-t="place"></span><div id="ko"><span data-t="smashed"></span>: <b id="kn">0</b> · <span data-t="points"></span>: <b id="sc">0</b></div></div>
+    <div id="prog"><span class="flag" data-t="finish"></span></div>
+    <div id="time" class="box">0:00.0</div>
+    <div id="speed" class="box"><b id="sp">0</b><span data-t="kmh"></span></div>
+    <div id="nitro" class="box">NITRO<div class="bar"><i id="nb"></i></div></div>
+    <div id="flash"></div><div id="msg"></div><div id="hint"></div>
+    <button id="pauseBtn" class="tb" aria-label="Пауза">❚❚</button>
+  </div>
+  <button id="muteBtn" class="tb"></button>
+  <div id="touch">
+    <div class="g"><button data-k="left" aria-label="←">◀</button><button data-k="right" aria-label="→">▶</button></div>
+    <div class="g"><button data-k="brake" class="b" data-t="brakeBtn"></button><button data-k="nitro" class="n" data-t="nitroBtn"></button></div>
+  </div>
+
+  <!-- Главное меню -->
+  <div id="sMenu" class="scr show"><div class="card">
+    <h1 data-t="title"></h1>
+    <p class="lead" data-t="tagline"></p>
+    <div class="stack">
+      <button class="big" id="bStory" data-t="story" data-primary></button>
+      <button class="sec" id="bQuick" data-t="quick"></button>
+      <button class="sec" id="bGarage" data-t="garage"></button>
+      <button class="sec" id="bInstall" data-t="install" hidden></button>
+    </div>
+    <div class="news" id="news"></div>
+    <div class="mtop"><button class="sec" id="bLang" data-t="lang"></button><small id="ver"></small></div>
+  </div></div>
+
+  <!-- Главы -->
+  <div id="sStory" class="scr"><div class="card">
+    <h2 id="seasonName"></h2>
+    <p class="tip"><span data-t="stars"></span>: <b id="starTotal" style="color:var(--y)"></b></p>
+    <div class="list" id="chList"></div>
+    <button class="sec" data-back data-t="back"></button>
+  </div></div>
+
+  <!-- Разговор -->
+  <div id="sTalk" class="scr"><div class="card">
+    <h3 id="talkTitle"></h3>
+    <div class="talk"><div class="ava" id="ava"></div><div><div class="who" id="who"></div><div class="say" id="sayText"></div></div></div>
+    <ul class="goals" id="talkGoals"></ul>
+    <div class="row"><button class="big" id="talkNext" data-primary></button><button class="sec" id="talkBack" data-t="back"></button></div>
+  </div></div>
+
+  <!-- Как играть -->
+  <div id="sHow" class="scr"><div class="card">
+    <h2 data-t="howTitle"></h2>
+    <p class="lead" data-t="howLead"></p>
+    <div class="keys desk">
+      <div class="k"><span class="key">←</span><span class="key">→</span><b data-t="steer"></b></div>
+      <div class="k"><span class="key" data-t="space"></span><b data-t="nitroKey"></b></div>
+      <div class="k"><span class="key">↓</span><b data-t="brake"></b></div>
+    </div>
+    <div class="keys mob">
+      <div class="k"><span class="key">◀</span><span class="key">▶</span><b data-t="steer"></b></div>
+      <div class="k"><span class="key" data-t="nitroBtn"></span><b data-t="nitroKey"></b></div>
+    </div>
+    <p class="ram" data-t="ram"></p>
+    <p class="tip" data-t="tip"></p>
+    <div class="row"><button id="howGo" class="big" data-t="go" data-primary></button><small class="desk" data-t="orEnter"></small></div>
+  </div></div>
+
+  <!-- Результат -->
+  <div id="sResult" class="scr"><div class="card">
+    <h2 id="rTitle"></h2>
+    <p class="res"><span data-t="resPlace"></span>: <b id="rPlace"></b> <span data-t="of"></span> 6 · <span data-t="time"></span>: <b id="rTime"></b></p>
+    <p class="res"><span data-t="resKos"></span>: <b id="rKos"></b> · <span data-t="resScore"></span>: <b id="rScore"></b></p>
+    <p id="rGoal"></p>
+    <ul class="goals" id="rGoals"></ul>
+    <p class="tip" id="rTip"></p>
+    <div class="row"><button class="big" id="rNext" data-primary></button><button class="sec" id="rAgain" data-t="again"></button><button class="sec" id="rMenu" data-t="menu"></button></div>
+  </div></div>
+
+  <!-- Гараж -->
+  <div id="sGarage" class="scr"><div class="card" style="max-width:760px">
+    <h2 data-t="garage"></h2>
+    <p class="tip"><span data-t="stars"></span>: <b id="gStars" style="color:var(--y)"></b></p>
+    <div class="cars" id="carList"></div>
+    <button class="sec" data-back data-t="back"></button>
+  </div></div>
+
+  <!-- Свободный заезд -->
+  <div id="sQuick" class="scr"><div class="card">
+    <h2 data-t="chooseTrack"></h2>
+    <div class="list" id="trList"></div>
+    <button class="sec" data-back data-t="back"></button>
+  </div></div>
+
+  <div id="pause" class="scr"><div class="card">
+    <h2 data-t="pause"></h2><p class="tip" data-t="pauseTip"></p>
+    <div class="row"><button id="resume" class="big" data-t="resume" data-primary></button><button id="pMenu" class="sec" data-t="menu"></button></div>
+  </div></div>
+</div>
+<script src="js/content.js"></script>
+<script src="js/game.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>
