@@ -73,8 +73,12 @@ addEventListener('click',e=>{if(!e.target.closest('#wpop'))hidePop()});
 // ---------- Словарь гонщика и квиз ----------
 let dictIdx=-1,dictFromStory=false,quiz=null;
 function openDict(i,fromStory){dictIdx=i;dictFromStory=!!fromStory;quiz=null;renderDict();show('sDict')}
+const lessonLabel=n=>window.LANG==='zh'?'第 '+n+' 课 →':T('lessonW')+' '+n+' →';
+function lessonsHTML(c){const ls=(c.lessons||[]).filter(n=>Number.isInteger(n)&&n>0);
+  return '<div class="lessons"><p class="tip">🦊 '+esc(T('lessonTip'))+'</p>'+ls.map(n=>'<a class="sec sm" href="'+esc(GAME.lessonUrl(n,window.LANG))+'" target="_blank" rel="noopener">'+esc(lessonLabel(n))+'</a>').join('')
+    +'<a class="sec sm" href="'+esc(GAME.courseUrl(window.LANG))+'" target="_blank" rel="noopener">'+esc(T('allLessons'))+'</a></div>'}
 function renderDict(){const c=GAME.CHAPTERS[dictIdx];$('dTitle').textContent=(dictIdx+1)+'. '+tr(c.title);
-  if(!quiz){$('dBody').innerHTML='<div>'+c.words.map((w,k)=>'<div class="phr"><b>'+esc(w[0])+'</b><span>'+esc(GAME.meaning(w))+'</span><button class="sec sm" data-say="'+k+'" aria-label="'+esc(T('listen'))+'">🔊</button>'+(SR?'<button class="sec sm" data-rep="'+k+'" aria-label="'+esc(T('repeat'))+'">🎤</button>':'')+'</div>').join('')+'</div><div class="rep" id="dRep"></div><p class="tip" style="margin-top:12px">'+esc(save.quiz[c.id]?T('quizRepeat'):T('dictStar'))+': ★</p>';
+  if(!quiz){$('dBody').innerHTML='<div>'+c.words.map((w,k)=>'<div class="phr"><b>'+esc(w[0])+'</b><span>'+esc(GAME.meaning(w))+'</span><button class="sec sm" data-say="'+k+'" aria-label="'+esc(T('listen'))+'">🔊</button>'+(SR?'<button class="sec sm" data-rep="'+k+'" aria-label="'+esc(T('repeat'))+'">🎤</button>':'')+'</div>').join('')+'</div><div class="rep" id="dRep"></div>'+lessonsHTML(c)+'<p class="tip" style="margin-top:12px">'+esc(save.quiz[c.id]?T('quizRepeat'):T('dictStar'))+': ★</p>';
     $('dBody').querySelectorAll('[data-say]').forEach(b=>b.addEventListener('click',()=>speak(c.words[+b.dataset.say][0],{rate:.85})));
     $('dBody').querySelectorAll('[data-rep]').forEach(b=>b.addEventListener('click',()=>repeatAfter(c.words[+b.dataset.rep][0],$('dRep'))));
     $('dBtns').innerHTML='<button class="big" id="dQuiz" data-primary>'+esc(T('quiz'))+'</button><button class="sec" id="dBack">'+esc(dictFromStory?T('next'):T('back'))+'</button>';
@@ -102,7 +106,7 @@ function renderDictList(){const done=GAME.CHAPTERS.map((c,i)=>[c,i]).filter(([c,
 
 // ---------- ночное радио Curious Fox ----------
 function renderRadio(){const all=GAME.CHAPTERS.flatMap(c=>c.words);const d=new Date();const day=Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()))/864e5);const w=all[day%all.length];const fox=GAME.PEOPLE.dj;
-  const url=GAME.COURSE_URL&&/^https:\/\//.test(GAME.COURSE_URL)?GAME.COURSE_URL:'';
+  const url=GAME.courseUrl(window.LANG);
   $('radio').innerHTML='<div class="ava" style="background:'+fox.color+'">F</div><div style="flex:1"><small>'+esc(T('radio'))+' · Curious Fox</small><div>'+esc(T('phraseDay'))+': <b style="color:var(--c)">'+esc(w[0])+'</b>'+(window.LANG!=='en'?' — '+esc(GAME.meaning(w)):'')+'</div>'+(url?'<a href="'+esc(url)+'" target="_blank" rel="noopener">'+esc(T('course'))+'</a>':'<small>'+esc(T('courseSoon'))+'</small>')+(GAME.TIKTOK_URL?' · <a href="'+esc(GAME.TIKTOK_URL)+'" target="_blank" rel="noopener">TikTok</a>':'')+'</div><button class="sec sm" id="rSay" aria-label="'+esc(T('listen'))+'">🔊</button>';
   $('rSay').addEventListener('click',()=>speak(w[0],fox.voice))}
 
@@ -295,8 +299,15 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
 }catch(e){}}
 
 applyLang();
-document.fonts&&document.fonts.ready.then(()=>Race.menu('center',curCar()));
+document.fonts&&document.fonts.ready.then(()=>{if(cur==='sMenu')Race.menu('center',curCar())});
 Race.menu('center',curCar());
 show('sMenu');
+// Прямые ссылки из курса: ?chapter=3&lang=es или #chapter-3 открывают главу сразу.
+function deepLink(){try{const q=new URLSearchParams(location.search);const h=/^#chapter-(\d+)$/.exec(location.hash);
+  const lang=q.get('lang');if(lang&&GAME.LANGS.some(l=>l[0]===lang)&&lang!==window.LANG){window.LANG=save.lang=lang;store();applyLang();renderRadio()}
+  const n=parseInt(q.get('chapter')||(h&&h[1])||'',10);
+  if(q.has('chapter')||q.has('lang')||h)history.replaceState(null,'',location.pathname);
+  if(n>=1&&n<=GAME.CHAPTERS.length&&Race.state!=='race'&&Race.state!=='count')openChapter(n-1)}catch(e){}}
+deepLink();addEventListener('hashchange',deepLink);
 window.__ui={save,show};
 })();
