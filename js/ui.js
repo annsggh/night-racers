@@ -193,6 +193,22 @@ function renderQuick(){
   $('trList').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{quickTrack=b.dataset.t2;chapterIdx=-1;beginRace()}));
 }
 
+// ---------- повседневные фразы во время гонки ----------
+// По одной фразе каждые ~20 с, 7 с на экране. Не показываем на паузе и поверх игровой подсказки.
+(function(){const box=$('phrase'),hint=$('hint'),pause=$('pause');let order=null,cur=null,next=8,shown=0;
+  function pick(){const L=GAME.EVERYDAY||[];if(!L.length)return null;
+    if(!order||order.length!==L.length){order=shuffle(L.map((x,i)=>i))}save.ph=((save.ph|0)+1)%L.length;store();return L[order[save.ph]]}
+  function showOne(){cur=pick();if(!cur)return;const ru=window.LANG==='ru';
+    box.innerHTML='<small>🦊 '+esc(T('everyday'))+'</small><b>'+esc(cur.en)+'</b>'+((ru?(save.tr!==false?cur.ru:''):cur.note)?'<span>'+esc(ru?cur.ru:cur.note)+'</span>':'');
+    box.classList.add('on');shown=7}
+  box.addEventListener('click',()=>{if(cur)speak(cur.en,GAME.PEOPLE.dj.voice)});
+  let last=performance.now();
+  setInterval(()=>{const now=performance.now(),dt=(now-last)/1000;last=now;
+    const racing=document.body.classList.contains('racing')&&!pause.classList.contains('show');
+    if(!racing){box.classList.remove('on');shown=0;if(!document.body.classList.contains('racing'))next=8;return}
+    if(shown>0){shown-=dt;if(shown<=0)box.classList.remove('on');return}
+    next-=dt;if(next<=0){if(hint.classList.contains('on')){next=1.5;return}showOne();next=20}},250)})();
+
 // ---------- установка как приложение ----------
 let installEvt=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;$('bInstall').hidden=false});

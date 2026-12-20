@@ -7,10 +7,11 @@
 // ============================================================
 window.GAME = {};
 
-GAME.VERSION = '1.3.1';
+GAME.VERSION = '1.4.0';
 
 // Что нового: показывается в меню. Новое сверху.
 GAME.NEWS = [
+  {v:'1.4.0', ru:'Во время гонки Curious Fox подкидывает повседневные фразы на английском. Нажми на карточку, чтобы услышать.', en:'During races Curious Fox shows everyday English phrases. Tap the card to hear one.'},
   {v:'1.3.1', ru:'Новое имя: «Гонки Curious Fox»! «Словарь гонщика» открыт сразу, а обновления приходят сами, прогресс сохраняется.', en:'New name: Curious Fox Racing! The Racer\'s Dictionary is open from the start, and updates arrive on their own with your progress kept.'},
   {v:'1.3.0', ru:'Учим английский: реплики вслух, перевод по нажатию на слово, «Словарь гонщика» с квизом и радио Curious Fox.', en:'Learn English: spoken lines, tap-to-hear words, the Racer\'s Dictionary quiz and Curious Fox radio.'},
   {v:'1.2.0', ru:'Пять разных городов: Мираж в пустыне, дождливая Гавань Бэй, снежные Морозные холмы и дымный Ржавый округ.', en:'Five different cities: desert Mirage, rainy Harbor Bay, snowy Frost Hills and smoky Rust District.'},
@@ -75,6 +76,62 @@ GAME.PEOPLE = {
 GAME.COURSE_URL = 'https://annsggh.github.io/english/en';
 // TikTok Curious Fox
 GAME.TIKTOK_URL = 'https://www.tiktok.com/@curious_fox_al';
+
+// ---------- ПОВСЕДНЕВНЫЕ ФРАЗЫ ----------
+// Всплывают во время гонки (справа сверху), по одной. Нажми на карточку, чтобы услышать.
+// en: фраза, ru: перевод, note: короткое пояснение для англоязычных ('' = не нужно).
+GAME.EVERYDAY = [
+  {en:"Hi! How's it going?", ru:"Привет! Как дела?", note:"a friendly hello"},
+  {en:"Not bad, thanks. And you?", ru:"Неплохо, спасибо. А у тебя?", note:"an answer to \"How are you?\""},
+  {en:"Nice to meet you.", ru:"Приятно познакомиться.", note:"say it when you meet someone new"},
+  {en:"See you later!", ru:"Увидимся!", note:"goodbye to a friend"},
+  {en:"Have a nice day!", ru:"Хорошего дня!", note:"a polite goodbye"},
+  {en:"Thank you so much!", ru:"Огромное спасибо!", note:""},
+  {en:"You're welcome.", ru:"Пожалуйста. (в ответ на спасибо)", note:"the answer to \"Thank you\""},
+  {en:"Excuse me.", ru:"Извините. (привлечь внимание, пройти)", note:"to get attention or pass someone"},
+  {en:"Sorry, I'm late.", ru:"Извини, я опоздала.", note:""},
+  {en:"No problem.", ru:"Без проблем.", note:"it's OK"},
+  {en:"Can you help me, please?", ru:"Можете мне помочь?", note:""},
+  {en:"Could you say that again?", ru:"Можете повторить?", note:"when you didn't hear"},
+  {en:"Can you speak more slowly?", ru:"Можете говорить помедленнее?", note:""},
+  {en:"I don't understand.", ru:"Я не понимаю.", note:""},
+  {en:"What does this mean?", ru:"Что это значит?", note:""},
+  {en:"How do you say it in English?", ru:"Как это сказать по-английски?", note:""},
+  {en:"Where is the bathroom?", ru:"Где туалет?", note:"the restroom, the toilet"},
+  {en:"How much is it?", ru:"Сколько это стоит?", note:"asking the price"},
+  {en:"Can I have the check, please?", ru:"Можно счёт, пожалуйста?", note:"in a cafe or restaurant"},
+  {en:"I'd like a coffee, please.", ru:"Мне кофе, пожалуйста.", note:"ordering politely"},
+  {en:"For here or to go?", ru:"Здесь или с собой?", note:"a cafe question"},
+  {en:"Is this seat taken?", ru:"Это место занято?", note:""},
+  {en:"What time is it?", ru:"Который час?", note:""},
+  {en:"I'm on my way.", ru:"Я уже еду. / Уже иду.", note:"coming now"},
+  {en:"Hold on a second.", ru:"Подожди секунду.", note:"wait a moment"},
+  {en:"Let me think.", ru:"Дай подумать.", note:""},
+  {en:"That sounds great!", ru:"Звучит отлично!", note:"I like the idea"},
+  {en:"I'm not sure.", ru:"Я не уверена.", note:""},
+  {en:"Good luck!", ru:"Удачи!", note:""},
+  {en:"Take care!", ru:"Береги себя!", note:"a warm goodbye"},
+  {en:"What do you do?", ru:"Кем ты работаешь?", note:"asking about someone's job"},
+  {en:"Where are you from?", ru:"Откуда ты?", note:""},
+  {en:"I'm from Russia.", ru:"Я из России.", note:"say your own country"},
+  {en:"I'm just looking, thanks.", ru:"Я просто смотрю, спасибо.", note:"in a shop"},
+  {en:"Can I pay by card?", ru:"Можно оплатить картой?", note:""},
+  {en:"I'm lost. Can you help me?", ru:"Я заблудилась. Поможете?", note:""},
+  {en:"How do I get to the station?", ru:"Как добраться до вокзала?", note:"asking the way"},
+  {en:"It's on the left.", ru:"Это слева.", note:""},
+  {en:"Go straight ahead.", ru:"Идите прямо.", note:""},
+  {en:"I'm hungry.", ru:"Я голодная.", note:""},
+  {en:"I'm tired.", ru:"Я устала.", note:""},
+  {en:"Are you ready?", ru:"Ты готова? / Вы готовы?", note:""},
+  {en:"Let's go!", ru:"Поехали! / Пошли!", note:""},
+  {en:"Me too.", ru:"Я тоже.", note:""},
+  {en:"Of course!", ru:"Конечно!", note:""},
+  {en:"Never mind.", ru:"Неважно. / Забудь.", note:"it's not important"},
+  {en:"What's up?", ru:"Как оно? / Что нового?", note:"a casual hello"},
+  {en:"Good morning!", ru:"Доброе утро!", note:""},
+  {en:"Good night!", ru:"Спокойной ночи!", note:"before sleep"},
+  {en:"Cheers!", ru:"Будем! / Спасибо!", note:"a toast, or a casual thanks"},
+];
 
 // ---------- ГЛАВЫ СЮЖЕТА ----------
 // Реплики пишутся по-английски (en) с переводом (ru): игра учит английскому.
@@ -150,7 +207,7 @@ GAME.TEXT = {
       hintBumpKey:'Без нитро удар тормозит. Держи ПРОБЕЛ и тарань!', hintBumpTouch:'Без нитро удар тормозит. Жми НИТРО и тарань!',
       resPlace:'Место', of:'из', resKos:'Разбито машин', resScore:'Очки', best:'Лучший счёт: ', record:' — рекорд!', scoreHelp:'За 1-е место +500 очков, за каждый таран +100 (подряд — ×2, ×3…).',
       goalDone:'Задание выполнено!', goalFail:'Задание не выполнено. Попробуй ещё раз!', g_place:n=>n===1?'Займи 1-е место':'Финишируй не ниже '+n+'-го места', g_kos:n=>'Разбей машин: '+n, g_combo:n=>'Разбей '+n+' подряд (за 8 секунд)',
-      goal:'Задание', bonus:'Бонус', install:'Установить на телефон', chooseTrack:'Выбери трассу', lang:'English', kmh:'км/ч', w_rain:'дождь', translate:'Перевод', voice:'Голос', dict:'Словарь гонщика', quiz:'Пройти квиз', quizQ:'Что значит:', quizDone:'Все ответы верны! +1 звезда в гараж', quizRepeat:'Квиз уже пройден, звезда у тебя', quizWrong:'Не совсем. Попробуй ещё раз!', radio:'Ночное радио', phraseDay:'Фраза дня', course:'Бесплатный курс английского от Curious Fox', courseSoon:'Курс Curious Fox — ссылка скоро', tapHint:'Нажми на слово: перевод и произношение', listen:'Слушать', dictEmpty:'Пройди первую главу, и здесь появятся фразы.', qOf:'Вопрос ', dictStar:'Звезда за квиз',  w_snow:'снег, скользко!', w_smoke:'дым', w_clear:'ясно', unlockCar:'Новая машина в гараже: ', boss:'БОСС'},
+      goal:'Задание', bonus:'Бонус', install:'Установить на телефон', chooseTrack:'Выбери трассу', lang:'English', kmh:'км/ч', w_rain:'дождь', translate:'Перевод', voice:'Голос', dict:'Словарь гонщика', quiz:'Пройти квиз', quizQ:'Что значит:', quizDone:'Все ответы верны! +1 звезда в гараж', quizRepeat:'Квиз уже пройден, звезда у тебя', quizWrong:'Не совсем. Попробуй ещё раз!', radio:'Ночное радио', phraseDay:'Фраза дня', course:'Бесплатный курс английского от Curious Fox', courseSoon:'Курс Curious Fox — ссылка скоро', tapHint:'Нажми на слово: перевод и произношение', everyday:'Английский на каждый день', listen:'Слушать', dictEmpty:'Пройди первую главу, и здесь появятся фразы.', qOf:'Вопрос ', dictStar:'Звезда за квиз',  w_snow:'снег, скользко!', w_smoke:'дым', w_clear:'ясно', unlockCar:'Новая машина в гараже: ', boss:'БОСС'},
   en:{title:'Curious Fox Racing', story:'Story', quick:'Quick race', garage:'Garage', back:'Back', play:'Race!', next:'Next', again:'Retry', menu:'Menu',
       tagline:'Neon city. Nitro. Takedowns. Beat everyone to the finish!', news:'What\'s new', locked:'Locked', needStars:'Stars needed: ', stars:'Stars',
       chosen:'Selected', choose:'Select', howTitle:'How to play', howLead:'The car drives itself. Beat 5 rivals and be first to the finish!',
@@ -164,5 +221,5 @@ GAME.TEXT = {
       hintBumpKey:'Without nitro a hit slows you. Hold SPACE and ram!', hintBumpTouch:'Without nitro a hit slows you. Press NITRO and ram!',
       resPlace:'Place', of:'of', resKos:'Cars wrecked', resScore:'Score', best:'Best score: ', record:' — new record!', scoreHelp:'1st place +500 points, each takedown +100 (in a row ×2, ×3…).',
       goalDone:'Goal complete!', goalFail:'Goal not met. Try again!', g_place:n=>n===1?'Finish 1st':'Finish in the top '+n, g_kos:n=>'Wreck '+n+(n===1?' car':' cars'), g_combo:n=>'Wreck '+n+' in a row (within 8 s)',
-      goal:'Goal', bonus:'Bonus', install:'Install on phone', chooseTrack:'Choose a track', lang:'Русский', kmh:'km/h', w_rain:'rain', translate:'Translation', voice:'Voice', dict:'Racer\'s Dictionary', quiz:'Take the quiz', quizQ:'What does it mean:', quizDone:'All correct! +1 garage star', quizRepeat:'Quiz done, the star is yours', quizWrong:'Not quite. Try again!', radio:'Night radio', phraseDay:'Phrase of the day', course:'Free English course by Curious Fox', courseSoon:'Curious Fox course — link coming soon', tapHint:'Tap a word to hear it', listen:'Listen', dictEmpty:'Finish the first chapter to see phrases here.', qOf:'Question ', dictStar:'Quiz star',  w_snow:'snow, slippery!', w_smoke:'smoke', w_clear:'clear night', unlockCar:'New car in the garage: ', boss:'BOSS'},
+      goal:'Goal', bonus:'Bonus', install:'Install on phone', chooseTrack:'Choose a track', lang:'Русский', kmh:'km/h', w_rain:'rain', translate:'Translation', voice:'Voice', dict:'Racer\'s Dictionary', quiz:'Take the quiz', quizQ:'What does it mean:', quizDone:'All correct! +1 garage star', quizRepeat:'Quiz done, the star is yours', quizWrong:'Not quite. Try again!', radio:'Night radio', phraseDay:'Phrase of the day', course:'Free English course by Curious Fox', courseSoon:'Curious Fox course — link coming soon', tapHint:'Tap a word to hear it', everyday:'Everyday English', listen:'Listen', dictEmpty:'Finish the first chapter to see phrases here.', qOf:'Question ', dictStar:'Quiz star',  w_snow:'snow, slippery!', w_smoke:'smoke', w_clear:'clear night', unlockCar:'New car in the garage: ', boss:'BOSS'},
 };

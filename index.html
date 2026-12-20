@@ -41,6 +41,13 @@ body.racing #hud{display:block}
 #msg.on{opacity:1;transform:scale(1)}
 #hint{position:absolute;top:96px;left:50%;transform:translateX(-50%);background:rgba(8,6,26,.8);border:2px solid var(--c);padding:8px 18px;border-radius:24px;font:600 17px Rubik,sans-serif;opacity:0;transition:opacity .3s;max-width:calc(100% - 24px);width:max-content;text-align:center}
 #hint.on{opacity:1}
+.mhead{display:flex;align-items:center;gap:12px}.mhead h1{flex:1;margin:0}
+.mfox{width:clamp(86px,22vw,130px);height:auto;margin:-14px -10px -6px 0;filter:drop-shadow(0 0 14px rgba(255,138,31,.45))}
+#phrase{position:absolute;right:12px;top:80px;max-width:min(44vw,340px);background:rgba(8,6,26,.82);border:2px solid #ff8a1f;border-radius:16px;padding:8px 12px;font:500 14px Rubik,sans-serif;line-height:1.3;opacity:0;transform:translateX(16px);transition:opacity .35s,transform .35s;pointer-events:none;cursor:pointer}
+#phrase.on{opacity:1;transform:none;pointer-events:auto}
+#phrase small{display:block;color:#ff8a1f;font-size:11px;letter-spacing:.04em;text-transform:uppercase}
+#phrase b{display:block;font-size:17px;color:#fff;margin:2px 0}
+#phrase span{color:#cfc8ef}
 #flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
 .tb{position:absolute;top:12px;width:56px;height:56px;border-radius:14px;border:0;background:rgba(8,6,26,.6);color:#fff;font:13px Rubik;cursor:pointer;pointer-events:auto}
 #pauseBtn{right:72px;font-size:20px}
@@ -138,7 +145,7 @@ small{color:#a59fcc;font-size:14px}
     <div id="time" class="box">0:00.0</div>
     <div id="speed" class="box"><b id="sp">0</b><span data-t="kmh"></span></div>
     <div id="nitro" class="box">NITRO<div class="bar"><i id="nb"></i></div></div>
-    <div id="flash"></div><div id="msg"></div><div id="hint"></div>
+    <div id="flash"></div><div id="msg"></div><div id="hint"></div><div id="phrase" role="status"></div>
     <button id="pauseBtn" class="tb" aria-label="Pause">❚❚</button>
   </div>
   <button id="muteBtn" class="tb"></button>
@@ -149,7 +156,7 @@ small{color:#a59fcc;font-size:14px}
 
   <!-- Главное меню -->
   <div id="sMenu" class="scr show"><div class="card">
-    <h1 data-t="title"></h1>
+    <div class="mhead"><h1 data-t="title"></h1><img class="mfox" src="icons/fox.webp" alt="Curious Fox" width="238" height="310"></div>
     <p class="lead" data-t="tagline"></p>
     <div class="stack">
       <button class="big" id="bStory" data-t="story" data-primary></button>
