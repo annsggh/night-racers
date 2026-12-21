@@ -7,10 +7,11 @@
 // ============================================================
 window.GAME = {};
 
-GAME.VERSION = '1.11.0';
+GAME.VERSION = '1.11.1';
 
 // Что нового: показывается в меню. Новое сверху.
 GAME.NEWS = [
+  {v:'1.11.1', ru:'Второй сезон переведён на все языки игры.', en:'Season 2 is now translated into all game languages.'},
   {v:'1.11.0', ru:'Сезон «Порт в огнях» начался. Новая трасса «Причал № 9», соперница Вега свой трек Harbor Frequency и разговор по рации прямо в заезде.', en:'Harbor Lights begins with a new track, Dock Nine, an original track called Harbor Frequency, and a rival named Vega who talks to you mid-race.'},
   {v:'1.10.1', ru:'На трассе «Центр» звучит новый оригинальный трек Neon Overdrive.', en:'Downtown now has its own original track: Neon Overdrive.'},
   {v:'1.10.0', ru:'В гонке Curious Fox теперь говорит и ключевые фразы из уроков курса, связанных с главой, а на экране перевод.', en:'During a race Curious Fox now also says key phrases from the course lessons linked to the chapter, with the translation on screen.'},

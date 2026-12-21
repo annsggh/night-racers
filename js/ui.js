@@ -268,7 +268,7 @@ function renderQuick(){
   function pick(){const L=GAME.EVERYDAY||[];if(!L.length)return null;
     if(!order||order.length!==L.length){order=shuffle(L.map((x,i)=>i))}save.ph=((save.ph|0)+1)%L.length;store();return L[order[save.ph]]}
   function card(item,label,dur,who='dj'){cur={...item,who};const tx=window.LANG==='en'?'':GAME.trans(item.en,item.ru);
-    box.innerHTML='<small>🦊 '+esc(label)+'</small>'+(tx?'<b>'+esc(tx)+'</b><span>🔊 '+esc(item.en)+'</span>':'<b>'+esc(item.en)+'</b>'+(item.note?'<span>'+esc(item.note)+'</span>':''));
+    box.innerHTML='<small>'+(who==='dj'?'🦊 ':'📻 ')+esc(label)+'</small>'+(tx?'<b>'+esc(tx)+'</b><span>🔊 '+esc(item.en)+'</span>':'<b>'+esc(item.en)+'</b>'+(item.note?'<span>'+esc(item.note)+'</span>':''));
     box.classList.add('on');shown=dur;if(save.voice!==false)speak(item.en,GAME.PEOPLE[who].voice)}
   window.onRaceWord=k=>{const L=GAME.RACE_WORDS&&GAME.RACE_WORDS[k];if(!L||!L.length||save.cards===false||radioHold>0)return;
     if(!PRIO[k]&&(clock-lastWord<3.5||clock-(keyT[k]||-99)<12))return;
