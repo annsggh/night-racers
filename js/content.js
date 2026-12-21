@@ -7,10 +7,11 @@
 // ============================================================
 window.GAME = {};
 
-GAME.VERSION = '1.10.0';
+GAME.VERSION = '1.10.1';
 
 // Что нового: показывается в меню. Новое сверху.
 GAME.NEWS = [
+  {v:'1.10.1', ru:'На трассе «Центр» звучит новый оригинальный трек Neon Overdrive.', en:'Downtown now has its own original track: Neon Overdrive.'},
   {v:'1.10.0', ru:'В гонке Curious Fox теперь говорит и ключевые фразы из уроков курса, связанных с главой, а на экране перевод.', en:'During a race Curious Fox now also says key phrases from the course lessons linked to the chapter, with the translation on screen.'},
   {v:'1.9.2', ru:'Игра сама проверяет новую версию и обновляется, даже если телефон держал старую копию.', en:'The game now checks for a new version by itself and updates even if the phone kept an old copy.'},
   {v:'1.9.1', ru:'В «Настройках» видна версия игры и есть кнопка «Проверить звук», которая показывает, что работает. Мотор лучше слышно в динамике телефона.', en:'Settings now show the game version and have a Test sound button that tells you what works. The engine is easier to hear on phone speakers.'},

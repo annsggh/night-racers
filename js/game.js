@@ -172,6 +172,16 @@ function tell(text,d=4){hint.textContent=text;hint.classList.add('on');hintT=d}
 // ---------- звук ----------
 let AC=null,eng=null,engG=null,OUT=null,OUTS=null,eng2=null;
 const muted=()=>!!window.MUTED;
+const music=window.createRaceMusic('audio/neon-overdrive-v1.mp3');
+let musicPlaying=false;
+function syncMusic(){
+  const downtown=builtTrack==='center', inRace=state==='race';
+  if(downtown&&(inRace||state==='count')&&!muted())music.prepare(AC);
+  const on=music.update(AC,OUT,downtown&&inRace&&!paused&&!document.hidden&&!muted(),
+    !downtown||(!inRace&&state!=='count'),!!window.speechSynthesis?.speaking);
+  if(on!==musicPlaying){musicPlaying=on;cv.dataset.music=on?'playing':'paused'}
+}
+
 // Телефоны: iOS глушит Web Audio беззвучным режимом и после сворачивания оставляет звук в состоянии
 // 'interrupted'. Просим режим «воспроизведение» и будим звук на каждом касании.
 function audioSession(type){try{if(navigator.audioSession&&navigator.audioSession.type!==type)navigator.audioSession.type=type}catch(e){}}
@@ -195,7 +205,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&(state==='
 document.querySelectorAll('#touch button').forEach(b=>{const k=b.dataset.k;
   const on=e=>{e.preventDefault();K[k]=1;audio()},off=e=>{e.preventDefault();K[k]=0};
   b.addEventListener('pointerdown',on);['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,off));});
-function togglePause(force){if(state!=='race'&&state!=='count'&&!paused)return;if(force===true&&paused)return;paused=!paused;$('pause').classList.toggle('show',paused);try{if(rec){paused?rec.pause():rec.resume()}}catch(e){}if(paused&&engG)engG.gain.value=0}
+function togglePause(force){if(state!=='race'&&state!=='count'&&!paused)return;if(force===true&&paused)return;paused=!paused;$('pause').classList.toggle('show',paused);try{if(rec){paused?rec.pause():rec.resume()}}catch(e){}if(paused&&engG)engG.gain.value=0;syncMusic()}
 $('resume').addEventListener('click',()=>togglePause());
 $('pauseBtn').addEventListener('click',()=>togglePause());
 
@@ -383,7 +393,7 @@ let last=performance.now(),acc=0,nOn=false;const STEP=1/60;
 function frame(now){
   const dt=Math.min(.1,(now-last)/1000);last=now;
   if(!paused){acc+=dt;while(acc>=STEP){nOn=update(STEP);acc-=STEP}}
-  render(nOn&&!paused);drawWeather(paused?0:dt);fx();hud();if(!paused)recFrame();
+  syncMusic();render(nOn&&!paused);drawWeather(paused?0:dt);fx();hud();if(!paused)recFrame();
   requestAnimationFrame(frame);
 }
 function trackById(id){return GAME.TRACKS.find(x=>x.id===id)||GAME.TRACKS[0]}
@@ -395,7 +405,7 @@ const api={
   // начать гонку: {track, car, boss, onFinish}
   soundTest(){audio();const was=window.MUTED;window.MUTED=false;beep(660,.18,'square',.2);beep(880,.18,'square',.2,.22);beep(1320,.3,'square',.2,.44);window.MUTED=was;return AC?AC.state:'none'},
   get audioState(){return AC?AC.state:'none'},
-  start(o){audio();setCar(o.car);GLOW=o.glow||null;build(trackById(o.track));reset(o);if(o.nitroFull)nitro=1;onFinish=o.onFinish;state='count';count=3.6;paused=false;lastCount=4;recBannerT=0;recStop();if(o.clip!==false)recStart(o.rec);
+  start(o){audio();setCar(o.car);GLOW=o.glow||null;build(trackById(o.track));reset(o);if(o.nitroFull)nitro=1;onFinish=o.onFinish;state='count';count=3.6;paused=false;lastCount=4;recBannerT=0;recStop();if(o.clip!==false)recStart(o.rec);syncMusic();
     document.body.classList.add('racing');msg.classList.remove('on');{const tk=trackById(o.track);tell(tr(tk.city)+' · '+T('w_'+(tk.weather||'clear')),3.2)}document.activeElement?.blur?.()},
   get state(){return state},get pos(){return pos},get place(){return place},get speed(){return speed},get px(){return px},get kos(){return kos},get score(){return score},get rivals(){return rivals},K,
   audio,carImg,
