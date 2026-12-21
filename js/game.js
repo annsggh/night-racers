@@ -172,16 +172,23 @@ function tell(text,d=4){hint.textContent=text;hint.classList.add('on');hintT=d}
 // ---------- звук ----------
 let AC=null,eng=null,engG=null,OUT=null,OUTS=null,eng2=null;
 const muted=()=>!!window.MUTED;
-const music=window.createRaceMusic('audio/neon-overdrive-v1.mp3');
-let musicPlaying=false;
+const soundtracks={
+  center:{key:'neon-overdrive',player:window.createRaceMusic('audio/neon-overdrive-v1.mp3')},
+  dock9:{key:'harbor-frequency',player:window.createRaceMusic('audio/harbor-frequency-v1.mp3')},
+};
+let activeMusic=null,musicPlaying=false;
 function syncMusic(){
-  const downtown=builtTrack==='center', inRace=state==='race';
-  if(downtown&&(inRace||state==='count')&&!muted())music.prepare(AC);
-  const on=music.update(AC,OUT,downtown&&inRace&&!paused&&!document.hidden&&!muted(),
-    !downtown||(!inRace&&state!=='count'),!!window.speechSynthesis?.speaking);
+  const track=soundtracks[builtTrack]||null,inRace=state==='race',inRaceFlow=inRace||state==='count';
+  if(activeMusic!==track){
+    if(activeMusic)activeMusic.player.update(AC,OUT,false,true,false);
+    activeMusic=track;
+    if(track)cv.dataset.musicTrack=track.key;else delete cv.dataset.musicTrack;
+  }
+  if(track&&inRaceFlow&&!muted())track.player.prepare(AC);
+  const on=track?track.player.update(AC,OUT,inRace&&!paused&&!document.hidden&&!muted(),
+    !inRaceFlow,!!window.speechSynthesis?.speaking):false;
   if(on!==musicPlaying){musicPlaying=on;cv.dataset.music=on?'playing':'paused'}
 }
-
 // Телефоны: iOS глушит Web Audio беззвучным режимом и после сворачивания оставляет звук в состоянии
 // 'interrupted'. Просим режим «воспроизведение» и будим звук на каждом касании.
 function audioSession(type){try{if(navigator.audioSession&&navigator.audioSession.type!==type)navigator.audioSession.type=type}catch(e){}}
@@ -407,7 +414,7 @@ const api={
   get audioState(){return AC?AC.state:'none'},
   start(o){audio();setCar(o.car);GLOW=o.glow||null;build(trackById(o.track));reset(o);if(o.nitroFull)nitro=1;onFinish=o.onFinish;state='count';count=3.6;paused=false;lastCount=4;recBannerT=0;recStop();if(o.clip!==false)recStart(o.rec);syncMusic();
     document.body.classList.add('racing');msg.classList.remove('on');{const tk=trackById(o.track);tell(tr(tk.city)+' · '+T('w_'+(tk.weather||'clear')),3.2)}document.activeElement?.blur?.()},
-  get state(){return state},get pos(){return pos},get place(){return place},get speed(){return speed},get px(){return px},get kos(){return kos},get score(){return score},get rivals(){return rivals},K,
+  get state(){return state},get elapsed(){return t},get pos(){return pos},get place(){return place},get speed(){return speed},get px(){return px},get kos(){return kos},get score(){return score},get rivals(){return rivals},K,
   audio,carImg,
   quit(){recStop();paused=false;$('pause').classList.remove('show');state='menu'}
 };

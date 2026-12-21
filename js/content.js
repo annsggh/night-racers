@@ -7,10 +7,11 @@
 // ============================================================
 window.GAME = {};
 
-GAME.VERSION = '1.10.1';
+GAME.VERSION = '1.11.0';
 
 // Что нового: показывается в меню. Новое сверху.
 GAME.NEWS = [
+  {v:'1.11.0', ru:'Сезон «Порт в огнях» начался. Новая трасса «Причал № 9», соперница Вега свой трек Harbor Frequency и разговор по рации прямо в заезде.', en:'Harbor Lights begins with a new track, Dock Nine, an original track called Harbor Frequency, and a rival named Vega who talks to you mid-race.'},
   {v:'1.10.1', ru:'На трассе «Центр» звучит новый оригинальный трек Neon Overdrive.', en:'Downtown now has its own original track: Neon Overdrive.'},
   {v:'1.10.0', ru:'В гонке Curious Fox теперь говорит и ключевые фразы из уроков курса, связанных с главой, а на экране перевод.', en:'During a race Curious Fox now also says key phrases from the course lessons linked to the chapter, with the translation on screen.'},
   {v:'1.9.2', ru:'Игра сама проверяет новую версию и обновляется, даже если телефон держал старую копию.', en:'The game now checks for a new version by itself and updates even if the phone kept an old copy.'},
@@ -78,10 +79,16 @@ GAME.TRACKS = [
           bld:['#2a1018','#33141d','#220c13'], win:['#ff8a1f','#ffd56b','#ff5040'], sky2:['#3a0a18','#1a040b']},
    signs:[['ШЕРШНИ','HORNETS','#2ee88a'],['СТОП','STOP','#ff2d55'],['ЗОНА','ZONE','#ffd21f'],['24/7','24/7','#19d3ff']],
    plan:[[50,50,50,0,20],[25,25,25,-6,0],[25,25,25,6,-20],[50,100,50,0,30],[25,50,25,-5,-30],[25,50,25,5,0],[50,50,50,-3,25],[25,25,25,6,-25],[25,25,25,-6,0],[50,50,50,4,15],[50,100,50,0,-15],[50,80,50,0,0]]},
+  {id:'dock9', city:{ru:'Гавань Бэй', en:'Harbor Bay'}, name:{ru:'Причал № 9', en:'Dock Nine'}, scenery:'port', weather:'rain',
+   theme:{sky:['#05091d','#1b3560','#b04b56'], ground:['#101637','#182046'], road:['#242840','#2b3050'], rumble:['#ffa63f','#152042'], fog:'#1a2749', lane:'#e7b49b',
+          bld:['#17264a','#244069','#30204e'], win:['#ffbd67','#89d2ff','#ff89b7'], sky2:['#334369','#101d37']},
+   signs:[['ПРИЧАЛ 9','DOCK 9','#ffb000'],['СИГНАЛ','SIGNAL','#fb78a4'],['МАЯК','LIGHTHOUSE','#19d3ff'],['ВЫХОД','EXIT','#2ee88a']],
+   plan:[[34,55,34,0,0],[24,45,24,3,7],[20,35,20,-4,-7],[36,65,36,0,0],[20,32,20,-5,9],[24,45,24,6,-9],[40,58,40,-2,0],[18,33,18,4,0],[32,60,32,0,0]]},
 ];
 
 // ---------- ПЕРСОНАЖИ ----------
 GAME.PEOPLE = {
+  vega: {name:{ru:'Вега',en:'Vega'}, role:{ru:'гонщица из Гавани',en:'Harbor Bay racer'}, color:'#fb78a4', voice:{pitch:.9, rate:1.04}},
   // voice: как звучит голос браузера (pitch — высота, rate — скорость).
   mira:  {name:{ru:'Мира', en:'Mira'},   role:{ru:'механик', en:'mechanic'},             color:'#19d3ff', voice:{pitch:1.25, rate:.92}},
   kobra: {name:{ru:'Кобра',en:'Cobra'},  role:{ru:'лидер «Шершней»', en:'Hornets leader'}, color:'#2ee88a', voice:{pitch:.6, rate:.88}},
@@ -105,6 +112,9 @@ GAME.TIKTOK_URL = 'https://www.tiktok.com/@curious_fox_al';
 // Ключевые фразы уроков Curious Fox (номер урока → фразы). Звучат в гонке главы, к которой привязан урок (lessons в CHAPTERS).
 // Переводы на другие языки — в js/lang/*.js (t).
 GAME.LESSON_PHRASES = {
+  12:[{en:'Can you hear me?',ru:'Ты меня слышишь?'},{en:"You're on mute.",ru:'У тебя микрофон выключен.'}],
+  14:[{en:'Go straight ahead.',ru:'Езжай прямо.'},{en:'Turn left at the light.',ru:'Поверни налево у светофора.'},{en:'Could you drop me off here?',ru:'Можете высадить меня здесь?'}],
+
   1:[{en:"Hello!", ru:"Привет!"}, {en:"Good evening!", ru:"Добрый вечер!"}, {en:"How are you?", ru:"Как дела?"}, {en:"I'm fine, thank you. And you?", ru:"Хорошо, спасибо. А у тебя?"}, {en:"What's your name?", ru:"Как тебя зовут?"}, {en:"Nice to meet you!", ru:"Приятно познакомиться!"}],
   2:[{en:"How much is it?", ru:"Сколько это стоит?"}, {en:"It's fifteen dollars.", ru:"Это стоит пятнадцать долларов."}, {en:"twenty-five", ru:"двадцать пять"}, {en:"one hundred", ru:"сто"}],
   3:[{en:"I'm learning English.", ru:"Я учу английский."}, {en:"I live in Boston now.", ru:"Сейчас я живу в Бостоне."}, {en:"I study business.", ru:"Я изучаю бизнес."}, {en:"I work as a manager.", ru:"Я работаю менеджером."}, {en:"I work for an international company.", ru:"Я работаю в международной компании."}],
@@ -186,7 +196,10 @@ GAME.EVERYDAY = [
 // goal — главное задание (нужно для следующей главы, 1 звезда), bonus — ещё 2 звезды, квиз словаря — 4-я звезда.
 // Типы целей: place (место не хуже N), kos (разбить N), combo (серия N подряд).
 // words — «Словарь гонщика»: 5 фраз из реплик главы.
-GAME.SEASONS = [{id:1, name:{ru:'Сезон 1: Неоновый город', en:'Season 1: Neon City'}}];
+GAME.SEASONS = [
+  {id:1, name:{ru:'Сезон 1: Неоновый город', en:'Season 1: Neon City'}},
+  {id:2, name:{ru:'Сезон 2: Порт в огнях', en:'Season 2: Harbor Lights'}},
+];
 GAME.CHAPTERS = [
   {id:'s1c1', season:1, track:'center', title:{ru:'Первая ночь', en:'First Night'},
    goal:{type:'place', n:3}, bonus:[{type:'place', n:1},{type:'kos', n:1}],
@@ -224,11 +237,32 @@ GAME.CHAPTERS = [
           ['mira',{en:'You nailed it! Season one is done. New chapters are coming soon.', ru:'Блестяще! Первый сезон пройден. Новые главы уже скоро.'}]],
    lessons:[7], // уроки курса Curious Fox по теме главы
    words:[['these streets are yours','эти улицы твои'],['boss','босс, главный'],['for now','пока что'],['you nailed it','блестяще, получилось!'],['coming soon','скоро']]},
+  {id:'s2c1', season:2, track:'dock9', title:{ru:'Чужой сигнал', en:'Wrong Frequency'},
+   boss:{name:{ru:'Вега',en:'Vega'},body:'#45305e',dark:'#1f1931',stripe:'#fb78a4',speed:10750},
+   goal:{type:'place',n:3}, bonus:[{type:'place',n:1},{type:'kos',n:1}],
+   before:[['vega',{en:"Can you hear me? Good. Meet me at Dock Nine.",ru:'Слышишь меня? Отлично. Встретимся на девятом причале.'}],
+           ['mira',{en:"That's Vega. She took Cobra's old radio, not her team.",ru:'Это Вега. Она забрала у Кобры старую рацию, а не команду.'}],
+           ['vega',{en:"Stay on this channel. Finish in the top three and I'll tell you why I called.",ru:'Не переключай канал. Финишируй в тройке, и я скажу, зачем позвала.'}]],
+   radio:[{at:4,who:'vega',en:"You're on mute. Your engine isn't.",ru:'У тебя микрофон выключен. А двигатель нет.'},
+          {at:11,who:'mira',en:'Keep your eyes on the road. I can handle the radio.',ru:'Смотри на дорогу. С рацией я разберусь.'},
+          {at:19,who:'vega',en:"Stay on this channel. We're almost there.",ru:'Не переключай канал. Мы почти на месте.'}],
+   after:[['vega',{en:"You made it. I didn't call you for a race. Listen.",ru:'Ты в тройке. Я позвала тебя не ради гонки. Слушай.'}],
+          ['kobra',{en:"Vega? At last. I need your help.",ru:'Вега? Наконец-то. Мне нужна твоя помощь.'}],
+          ['mira',{en:"Cobra asking for help? This night just got interesting.",ru:'Кобра просит помощи? А ночь становится всё интереснее.'}]],
+   lessons:[12,14],
+   words:[['can you hear me?','ты меня слышишь?'],['meet me at','встреть меня у'],['stay on this channel','не переключай канал'],
+          ["you're on mute",'у тебя выключен микрофон'],['keep your eyes on the road','смотри на дорогу']]},
 ];
 
 // ---------- ПЕРЕВОД СЛОВ ПО НАЖАТИЮ ----------
 // Каждое слово из английских реплик. Новое слово в новой главе — добавь сюда.
 GAME.GLOSSARY = {
+  "hear":"слышать","meet":"встретить","dock":"причал","vega":"Вега","took":"взяла","old":"старый","team":"команда",
+  "channel":"канал","called":"позвал(а)","mute":"без звука","engine":"двигатель","isn't":"не работает / не такой",
+  "eyes":"глаза; взгляд","handle":"справиться","almost":"почти","there":"там; на месте","made":"сделал(а); добрался",
+  "didn't":"не","listen":"слушать","last":"последний; в at last — наконец","need":"нуждаться","help":"помощь; помочь",
+  "asking":"просит","interesting":"интересный",
+
   "i":"я","hi":"привет","i'm":"я (есть)","mira":"Мира","fix":"чинить","cars":"машины","car":"машина","in":"в","the":"(артикль)","garage":"гараж","on":"на","corner":"угол","so":"значит; так","you":"ты, вы","want":"хотеть","to":"к; чтобы","race":"гонка; гонять","night":"ночь, ночной","city":"город",
   "you're":"ты (есть)","a":"(артикль)","rookie":"новичок","start":"начинать","easy":"легко","finish":"финишировать; финиш","top":"верх, лучший","three":"три","just":"просто","floor":"пол; давить в пол","it":"это, его","and":"и","hit":"ударить; нажать","nitro":"нитро",
   "you've":"ты (уже)","got":"получил","this":"это","hornets":"шершни","are":"(есть)","watching":"следят","now":"теперь, сейчас",
@@ -243,7 +277,7 @@ GAME.GLOSSARY = {
   "okay":"ладно","faster":"быстрее","for":"для; пока","nailed":"«прибил», справился","season":"сезон","done":"сделано","new":"новый","chapters":"главы","coming":"приходят","soon":"скоро"
 };
 
-GAME.SOON = {ru:'Сезон 2 «Порт в огнях» — скоро!', en:'Season 2 "Harbor Lights" — coming soon!'};
+GAME.SOON = {ru:'Продолжение следует…', en:'To be continued…'};
 
 // ---------- ТЕКСТЫ ИНТЕРФЕЙСА ----------
 GAME.TEXT = {

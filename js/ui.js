@@ -25,7 +25,7 @@ const carOpen=c=>totalStars()>=c.stars&&(save.daily.max||0)>=(c.streak||0);
 const curCar=()=>{const c=carById(save.car);return carOpen(c)?c:GAME.CARS[0]};
 function dayKey(d=new Date()){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function dayNum(){const d=new Date();return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)}
-const dailyTrack=()=>GAME.TRACKS[dayNum()%GAME.TRACKS.length];
+const dailyTrack=()=>{const tracks=GAME.TRACKS.filter(t=>t.id!=='dock9'||GAME.CHAPTERS.some((c,i)=>c.track===t.id&&unlocked(i)));return tracks[dayNum()%tracks.length]}
 const phraseOfDay=()=>{const all=GAME.CHAPTERS.flatMap(c=>c.words);return all[dayNum()%all.length]};
 function curGlow(){let g=null;for(const r of GAME.STREAK_REWARDS)if(r.glow&&(save.daily.max||0)>=r.days)g=r.glow;return g}
 function liveStreak(){const y=new Date();y.setDate(y.getDate()-1);return save.daily.last===dayKey()||save.daily.last===dayKey(y)?save.daily.streak:0}
@@ -155,11 +155,12 @@ $('bQuick').addEventListener('click',()=>{renderQuick();show('sQuick')});
 // ---------- сюжет ----------
 function starHTML(s){return s.map(v=>v?'★':'<span class="off">★</span>').join('')}
 function renderStory(){
-  const season=GAME.SEASONS[GAME.SEASONS.length-1];
+  const season=[...GAME.SEASONS].reverse().find(s=>GAME.CHAPTERS.some((c,i)=>c.season===s.id&&unlocked(i)))||GAME.SEASONS[0];
   $('seasonName').textContent=tr(season.name);
   const max=GAME.CHAPTERS.length*4;renderRadio();$('starTotal').textContent=totalStars()+' / '+max;
   $('chList').innerHTML=GAME.CHAPTERS.map((c,i)=>{const tk=GAME.TRACKS.find(t=>t.id===c.track);const ok=unlocked(i);
-    return '<button class="ch" data-i="'+i+'"'+(ok?'':' disabled')+'><span class="n">'+(ok?i+1:'🔒')+'</span><span class="tt"><b>'+esc(tr(c.title))+'</b>'+esc(tr(tk.city))+' · '+esc(tr(tk.name))+(c.boss?' · '+esc(T('boss')):'')+'</span><span class="st">'+starHTML([...starsOf(c.id),save.quiz[c.id]?1:0])+'</span></button>'}).join('')
+    const group=GAME.SEASONS.find(s=>s.id===c.season);const heading=group&&(i===0||GAME.CHAPTERS[i-1].season!==c.season)?'<h3 class="season-break">'+esc(tr(group.name))+'</h3>':'';
+    return heading+'<button class="ch" data-i="'+i+'"'+(ok?'':' disabled')+'><span class="n">'+(ok?i+1:'🔒')+'</span><span class="tt"><b>'+esc(tr(c.title))+'</b>'+esc(tr(tk.city))+' · '+esc(tr(tk.name))+(c.boss?' · '+esc(T('boss')):'')+'</span><span class="st">'+starHTML([...starsOf(c.id),save.quiz[c.id]?1:0])+'</span></button>'}).join('')
     +'<div class="ch soon"><span class="n">?</span><span class="tt"><b>'+esc(tr(GAME.SOON))+'</b></span></div>';
   $('chList').querySelectorAll('button.ch').forEach(b=>b.addEventListener('click',()=>openChapter(+b.dataset.i)));
 }
@@ -188,7 +189,7 @@ $('tVoice').addEventListener('click',()=>{save.voice=!save.voice;store();if(!sav
 $('talkNext').addEventListener('click',()=>{if(talk.i<talk.lines.length-1){talk.i++;stepTalk()}else talk.onDone()});
 $('talkBack').addEventListener('click',()=>{renderStory();show('sStory')});
 
-let chapterIdx=-1;
+let chapterIdx=-1,raceSerial=0;
 function openChapter(i){chapterIdx=i;const c=GAME.CHAPTERS[i];Race.menu(c.track,curCar());
   startTalk((i+1)+'. '+tr(c.title),c.before,goalsList(c),()=>beginRace())}
 function beginRace(){
@@ -197,7 +198,7 @@ function beginRace(){
   const c=chapterIdx>=0?GAME.CHAPTERS[chapterIdx]:null;
   const track=chapterIdx===-2?dailyTrack().id:c?c.track:quickTrack;const tk=GAME.TRACKS.find(t=>t.id===track);const ph=phraseOfDay();
   const boost=!!save.boost;save.boost=false;store();
-  Race.start({track,car:curCar(),boss:c&&c.boss||null,glow:curGlow(),nitroFull:boost,onFinish:finished,rec:{city:tr(tk.city),phrase:ph[0],meaning:window.LANG==='ru'?ph[1]:'',tag:'@curious_fox_al'}});
+  raceSerial++;Race.start({track,car:curCar(),boss:c&&c.boss||null,glow:curGlow(),nitroFull:boost,onFinish:finished,rec:{city:tr(tk.city),phrase:ph[0],meaning:window.LANG==='ru'?ph[1]:'',tag:'@curious_fox_al'}});
 }
 $('howGo').addEventListener('click',()=>{save.how=true;store();beginRace()});
 
@@ -256,7 +257,7 @@ function renderQuick(){
 // ---------- английский во время гонки ----------
 // Голос говорит фразу по-английски, на карточке крупно перевод и мелко английский.
 // Фразы к событиям гонки (GAME.RACE_WORDS) + повседневная фраза каждые ~20 с. Выключается в настройках.
-(function(){const box=$('phrase'),hint=$('hint'),pause=$('pause');let order=null,cur=null,next=8,shown=0,lastWord=-99,clock=0;const keyT={};
+(function(){const box=$('phrase'),hint=$('hint'),pause=$('pause');let order=null,cur=null,next=8,shown=0,lastWord=-99,clock=0,radioIndex=0,radioSerial=-1,radioHold=0;const keyT={};
   const PRIO={go:1,takedown:1,combo:1,win:1,finish:1};
   const on=()=>document.body.classList.contains('racing')&&!pause.classList.contains('show')&&save.cards!==false;
   // Фразы уроков: в главе — из уроков этой главы, в свободном заезде и заезде дня — из всех связанных уроков.
@@ -266,17 +267,23 @@ function renderQuick(){
     const n=ns[Math.floor(Math.random()*ns.length)];const i=lpIdx[n]=((lpIdx[n]??-1)+1)%LP[n].length;return {n,item:LP[n][i]}}
   function pick(){const L=GAME.EVERYDAY||[];if(!L.length)return null;
     if(!order||order.length!==L.length){order=shuffle(L.map((x,i)=>i))}save.ph=((save.ph|0)+1)%L.length;store();return L[order[save.ph]]}
-  function card(item,label,dur){cur=item;const tx=window.LANG==='en'?'':GAME.trans(item.en,item.ru);
+  function card(item,label,dur,who='dj'){cur={...item,who};const tx=window.LANG==='en'?'':GAME.trans(item.en,item.ru);
     box.innerHTML='<small>🦊 '+esc(label)+'</small>'+(tx?'<b>'+esc(tx)+'</b><span>🔊 '+esc(item.en)+'</span>':'<b>'+esc(item.en)+'</b>'+(item.note?'<span>'+esc(item.note)+'</span>':''));
-    box.classList.add('on');shown=dur;if(save.voice!==false)speak(item.en,GAME.PEOPLE.dj.voice)}
-  window.onRaceWord=k=>{const L=GAME.RACE_WORDS&&GAME.RACE_WORDS[k];if(!L||!L.length||save.cards===false)return;
+    box.classList.add('on');shown=dur;if(save.voice!==false)speak(item.en,GAME.PEOPLE[who].voice)}
+  window.onRaceWord=k=>{const L=GAME.RACE_WORDS&&GAME.RACE_WORDS[k];if(!L||!L.length||save.cards===false||radioHold>0)return;
     if(!PRIO[k]&&(clock-lastWord<3.5||clock-(keyT[k]||-99)<12))return;
     lastWord=clock;keyT[k]=clock;card(L[Math.floor(Math.random()*L.length)],'Curious Fox',3.2);if(next<6)next=6};
-  box.addEventListener('click',()=>{if(cur)speak(cur.en,GAME.PEOPLE.dj.voice)});
+  box.addEventListener('click',()=>{if(cur)speak(cur.en,GAME.PEOPLE[cur.who].voice)});
   let last=performance.now();
   setInterval(()=>{const now=performance.now(),dt=(now-last)/1000;last=now;clock+=dt;
+    if(radioSerial!==raceSerial){radioSerial=raceSerial;radioIndex=0;radioHold=0;shown=0;next=8}
     if(!on()){if(document.body.classList.contains('racing')&&save.cards!==false&&/^(over|done)$/.test(Race.state)&&shown>0){shown-=dt;return}
       box.classList.remove('on');shown=0;if(!document.body.classList.contains('racing'))next=8;return}
+    radioHold=Math.max(0,radioHold-dt);
+    const radio=chapterIdx>=0&&GAME.CHAPTERS[chapterIdx]?.radio?.[radioIndex];
+    if(Race.state==='race'&&radio&&Race.elapsed>=radio.at&&radioHold===0){
+      radioIndex++;radioHold=4;next=Math.max(next,6);card(radio,tr(GAME.PEOPLE[radio.who].name),4,radio.who);return
+    }
     if(shown>0){shown-=dt;if(shown<=0)box.classList.remove('on');return}
     next-=dt;if(next<=0){if(hint.classList.contains('on')){next=1.5;return}const lp=lessonPick();lessonTurn=!lessonTurn;
       if(lp&&lessonTurn)card(lp.item,lessonLabel(lp.n).replace(' →',''),7);else card(pick(),T('everyday'),7);next=16}},250)})();
