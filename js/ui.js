@@ -19,19 +19,20 @@ const T=GAME.T;
 const tr=GAME.tr;
 const starsOf=id=>save.stars[id]||[0,0,0];
 const totalStars=()=>Object.values(save.stars).reduce((a,s)=>a+s.reduce((x,y)=>x+y,0),0)+Object.values(save.quiz).filter(Boolean).length;
-const unlocked=i=>i===0||starsOf(GAME.CHAPTERS[i-1].id)[0]===1;
+const unlocked=i=>{const c=GAME.CHAPTERS[i];return !!c&&(c.course?c.ready:(i===0||starsOf(GAME.CHAPTERS[i-1].id)[0]===1))};
 const carById=id=>GAME.CARS.find(c=>c.id===id)||GAME.CARS[0];
 const carOpen=c=>totalStars()>=c.stars&&(save.daily.max||0)>=(c.streak||0);
 const curCar=()=>{const c=carById(save.car);return carOpen(c)?c:GAME.CARS[0]};
 function dayKey(d=new Date()){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function dayNum(){const d=new Date();return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)}
-const dailyTrack=()=>{const tracks=GAME.TRACKS.filter(t=>t.id!=='dock9'||GAME.CHAPTERS.some((c,i)=>c.track===t.id&&unlocked(i)));return tracks[dayNum()%tracks.length]}
-const phraseOfDay=()=>{const all=GAME.CHAPTERS.flatMap(c=>c.words);return all[dayNum()%all.length]};
+const dailyTrack=()=>{const tracks=GAME.TRACKS.filter(t=>!t.course&&(t.id!=='dock9'||GAME.CHAPTERS.some((c,i)=>c.track===t.id&&unlocked(i))));return tracks[dayNum()%tracks.length]}
+const phraseOfDay=()=>{const all=GAME.CHAPTERS.filter(c=>!c.course).flatMap(c=>c.words);return all[dayNum()%all.length]};
 function curGlow(){let g=null;for(const r of GAME.STREAK_REWARDS)if(r.glow&&(save.daily.max||0)>=r.days)g=r.glow;return g}
 function liveStreak(){const y=new Date();y.setDate(y.getDate()-1);return save.daily.last===dayKey()||save.daily.last===dayKey(y)?save.daily.streak:0}
 
 // ---------- язык ----------
 function applyLang(){
+  if(GAME.Course&&(!cur||cur==='sMenu'||cur==='sSettings'||cur==='sStory'||cur==='sDictList')&&Race.state!=='race'&&Race.state!=='count')GAME.Course.apply(window.LANG);
   document.documentElement.lang=window.LANG;document.title=T('title');
   document.querySelectorAll('[data-t]').forEach(el=>{el.innerHTML=T(el.dataset.t)});
   $('muteBtn').innerHTML=T('sound')+'<br>'+(window.MUTED?T('off'):T('on'));
@@ -40,14 +41,14 @@ function applyLang(){
   $('bDaily').textContent=T('daily')+(liveStreak()?' · 🔥'+liveStreak():'')+' · '+tr(dailyTrack().city);
 }
 $('bLang').innerHTML=GAME.LANGS.map(l=>'<option value="'+l[0]+'">'+esc(l[1])+'</option>').join('');
-$('bLang').addEventListener('change',()=>{window.LANG=save.lang=$('bLang').value;store();applyLang();renderRadio();Race.menu('center',curCar())});
+$('bLang').addEventListener('change',()=>{window.LANG=save.lang=$('bLang').value;store();applyLang();renderRadio();Race.menu('center',curCar());refreshCourse()});
 $('muteBtn').addEventListener('click',()=>{window.MUTED=save.muted=!window.MUTED;store();applyLang()});
 addEventListener('keydown',e=>{if(e.code==='KeyM')$('muteBtn').click()});
 
 // ---------- экраны ----------
 const screens=['sSettings','sMenu','sStory','sTalk','sHow','sResult','sGarage','sQuick','sDict','sDictList'];
 let cur='sMenu';
-function show(id){hidePop();if(id!=='sTalk'&&id!=='sDict')stopSpeak();screens.forEach(s=>$(s).classList.toggle('show',s===id));cur=id;$('muteBtn').style.display=id?'':'';
+function show(id){hidePop();if(id!=='sTalk'&&id!=='sDict')stopSpeak();screens.forEach(s=>$(s).classList.toggle('show',s===id));cur=id;$('muteBtn').style.display=id?'':'';if(id==='sMenu')refreshCourse();
   if(id){const p=$(id).querySelector('[data-primary]:not([hidden])')||$(id).querySelector('button');setTimeout(()=>p&&p.focus({preventScroll:true}),30)}}
 document.querySelectorAll('[data-back]').forEach(b=>b.addEventListener('click',()=>show('sMenu')));
 addEventListener('keydown',e=>{
@@ -91,13 +92,15 @@ function renderDict(){const c=GAME.CHAPTERS[dictIdx];$('dTitle').textContent=(di
     $('dBtns').innerHTML='<button class="big" id="dQuiz" data-primary>'+esc(T('quiz'))+'</button><button class="sec" id="dBack">'+esc(dictFromStory?T('next'):T('back'))+'</button>';
     $('dQuiz').addEventListener('click',startQuiz);$('dBack').addEventListener('click',dictExit);setTimeout(()=>$('dQuiz').focus(),30);return}
   const q=quiz.qs[quiz.i];
-  $('dBody').innerHTML='<p class="tip">'+esc(T('qOf'))+(quiz.i+1)+' / '+quiz.qs.length+'</p><p class="lead">'+esc(T('quizQ'))+' <b style="color:var(--c)">'+esc(q.en)+'</b> <button class="sec sm" id="qSay">🔊</button></p><div class="opts">'+q.opts.map((o,k)=>'<button class="opt" data-k="'+k+'">'+esc(o)+'</button>').join('')+'</div><p id="qMsg"></p>';
-  $('qSay').addEventListener('click',()=>speak(q.en,{rate:.85}));speak(q.en,{rate:.85});
+  const question=q.prompt?esc(q.prompt):esc(T('quizQ'))+' <b style="color:var(--c)">'+esc(q.en)+'</b> <button class="sec sm" id="qSay">🔊</button>';
+  $('dBody').innerHTML='<p class="tip">'+esc(T('qOf'))+(quiz.i+1)+' / '+quiz.qs.length+'</p><p class="lead">'+question+'</p><div class="opts">'+q.opts.map((o,k)=>'<button class="opt" data-k="'+k+'">'+esc(o)+'</button>').join('')+'</div><p id="qMsg"></p>';
+  if(!q.prompt){$('qSay').addEventListener('click',()=>speak(q.en,{rate:.85}));speak(q.en,{rate:.85})}
   $('dBody').querySelectorAll('.opt').forEach(b=>b.addEventListener('click',()=>answer(+b.dataset.k,b)));
   $('dBtns').innerHTML='<button class="sec" id="dBack">'+esc(T('back'))+'</button>';$('dBack').addEventListener('click',()=>{quiz=null;renderDict()});
 }
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-function startQuiz(){const c=GAME.CHAPTERS[dictIdx];const all=GAME.CHAPTERS.flatMap(x=>x.words.map(w=>GAME.meaning(w)));
+function startQuiz(){const c=GAME.CHAPTERS[dictIdx];if(c.course){if(!c.ready||c.lessonQuiz.length<3)return;quiz={i:0,ok:0,qs:shuffle(c.lessonQuiz.slice()).slice(0,3).map(q=>({...q,opts:shuffle(q.opts.slice())}))};renderDict();return}
+  const all=[...new Set(GAME.CHAPTERS.filter(x=>!x.course).flatMap(x=>x.words.map(w=>GAME.meaning(w))).filter(Boolean))];
   quiz={i:0,ok:0,qs:shuffle(c.words.slice()).slice(0,3).map(w=>{const m=GAME.meaning(w);return {en:w[0],right:m,opts:shuffle([m,...shuffle(all.filter(x=>x!==m)).slice(0,2)])}})};renderDict()}
 function answer(k,btn){const q=quiz.qs[quiz.i];if(q.done)return;q.done=1;const ok=q.opts[k]===q.right;
   $('dBody').querySelectorAll('.opt').forEach((b,j)=>{if(q.opts[j]===q.right)b.classList.add('right')});if(!ok)btn.classList.add('wrong');if(ok)quiz.ok++;
@@ -107,7 +110,7 @@ function answer(k,btn){const q=quiz.qs[quiz.i];if(q.done)return;q.done=1;const o
     $('dBtns').innerHTML=(all?'':'<button class="big" id="dQuiz" data-primary>'+esc(T('again'))+'</button>')+'<button class="'+(all?'big':'sec')+'" id="dBack">'+esc(dictFromStory?T('next'):T('back'))+'</button>';
     if(!all)$('dQuiz').addEventListener('click',startQuiz);$('dBack').addEventListener('click',dictExit);quiz=null},900)}
 function dictExit(){if(dictFromStory){renderStory();show('sStory')}else{renderDictList();show('sDictList')}}
-function renderDictList(){const done=GAME.CHAPTERS.map((c,i)=>[c,i]).filter(([c,i])=>unlocked(i));
+function renderDictList(){if(GAME.Course)GAME.Course.apply(window.LANG);const done=GAME.CHAPTERS.map((c,i)=>[c,i]).filter(([c,i])=>unlocked(i));
   $('dlList').innerHTML=done.length?done.map(([c,i])=>'<button class="ch" data-i="'+i+'"><span class="n">'+(i+1)+'</span><span class="tt"><b>'+esc(tr(c.title))+'</b>'+esc(c.words.map(w=>w[0]).join(' · '))+'</span><span class="st">'+(save.quiz[c.id]?'★':'<span class="off">★</span>')+'</span></button>').join(''):'<p class="tip">'+esc(T('dictEmpty'))+'</p>';
   $('dlList').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>openDict(+b.dataset.i,false)))}
 
@@ -145,22 +148,24 @@ $('tRepeat').hidden=!SR;
 $('tRepeat').addEventListener('click',()=>{if(talk&&talk.cur)repeatAfter(talk.cur[1],$('repRes'))});
 
 // ---------- меню ----------
-$('bStory').addEventListener('click',()=>{renderStory();show('sStory')});
+$('bStory').addEventListener('click',()=>{renderStory();show('sStory');refreshCourse()});
+$('bCourseSync').addEventListener('click',()=>refreshCourse(true));
 $('bGarage').addEventListener('click',()=>{renderGarage();show('sGarage')});
 $('bSettings').addEventListener('click',()=>{renderSettings();show('sSettings')});
 $('bDaily').addEventListener('click',()=>{chapterIdx=-2;beginRace()});
-$('bDict').addEventListener('click',()=>{renderDictList();show('sDictList')});
+$('bDict').addEventListener('click',()=>{renderDictList();show('sDictList');refreshCourse()});
 $('bQuick').addEventListener('click',()=>{renderQuick();show('sQuick')});
 
 // ---------- сюжет ----------
 function starHTML(s){return s.map(v=>v?'★':'<span class="off">★</span>').join('')}
 function renderStory(){
+  if(GAME.Course)GAME.Course.apply(window.LANG);renderCourseStatus();
   const season=[...GAME.SEASONS].reverse().find(s=>GAME.CHAPTERS.some((c,i)=>c.season===s.id&&unlocked(i)))||GAME.SEASONS[0];
   $('seasonName').textContent=tr(season.name);
   const max=GAME.CHAPTERS.length*4;renderRadio();$('starTotal').textContent=totalStars()+' / '+max;
-  $('chList').innerHTML=GAME.CHAPTERS.map((c,i)=>{const tk=GAME.TRACKS.find(t=>t.id===c.track);const ok=unlocked(i);
+  $('chList').innerHTML=GAME.CHAPTERS.map((c,i)=>{const tk=GAME.TRACKS.find(t=>t.id===c.track);const ok=unlocked(i);const detail=c.course&&!c.ready?T('coursePending'):tr(tk.city)+' · '+tr(tk.name)+(c.boss?' · '+T('boss'):'');
     const group=GAME.SEASONS.find(s=>s.id===c.season);const heading=group&&(i===0||GAME.CHAPTERS[i-1].season!==c.season)?'<h3 class="season-break">'+esc(tr(group.name))+'</h3>':'';
-    return heading+'<button class="ch" data-i="'+i+'"'+(ok?'':' disabled')+'><span class="n">'+(ok?i+1:'🔒')+'</span><span class="tt"><b>'+esc(tr(c.title))+'</b>'+esc(tr(tk.city))+' · '+esc(tr(tk.name))+(c.boss?' · '+esc(T('boss')):'')+'</span><span class="st">'+starHTML([...starsOf(c.id),save.quiz[c.id]?1:0])+'</span></button>'}).join('')
+    return heading+'<button class="ch" data-i="'+i+'"'+(ok?'':' disabled')+'><span class="n">'+(ok?i+1:'🔒')+'</span><span class="tt"><b>'+esc(tr(c.title))+'</b>'+esc(detail)+'</span><span class="st">'+starHTML([...starsOf(c.id),save.quiz[c.id]?1:0])+'</span></button>'}).join('')
     +'<div class="ch soon"><span class="n">?</span><span class="tt"><b>'+esc(tr(GAME.SOON))+'</b></span></div>';
   $('chList').querySelectorAll('button.ch').forEach(b=>b.addEventListener('click',()=>openChapter(+b.dataset.i)));
 }
@@ -176,7 +181,7 @@ function stepTalk(){const [who,txt]=talk.lines[talk.i];const p=GAME.PEOPLE[who];
   $('talkTitle').textContent=talk.title;
   $('ava').style.background=p.color;$('ava').textContent=tr(p.name)[0];
   $('who').innerHTML='<span style="color:'+p.color+'">'+esc(tr(p.name))+'</span><small>'+esc(tr(p.role))+'</small>';
-  renderLine(txt.en);$('repRes').textContent='';const tx=save.tr?GAME.trans(txt.en,txt.ru):'';$('sayRu').textContent=tx;$('sayRu').hidden=!tx;
+  renderLine(txt.en);$('repRes').textContent='';const tx=save.tr?(txt.courseLang?(txt.courseLang===window.LANG&&window.LANG!=='en'?txt.local:''):GAME.trans(txt.en,txt.ru)):'';$('sayRu').textContent=tx;$('sayRu').hidden=!tx;
   $('tTr').hidden=window.LANG==='en';toolLabels();talk.cur=[who,txt.en];if(save.voice)speak(txt.en,p.voice);
   const last=talk.i===talk.lines.length-1;
   $('talkGoals').innerHTML=last&&talk.goalsHTML?talk.goalsHTML:'';
@@ -190,7 +195,7 @@ $('talkNext').addEventListener('click',()=>{if(talk.i<talk.lines.length-1){talk.
 $('talkBack').addEventListener('click',()=>{renderStory();show('sStory')});
 
 let chapterIdx=-1,raceSerial=0;
-function openChapter(i){chapterIdx=i;const c=GAME.CHAPTERS[i];Race.menu(c.track,curCar());
+function openChapter(i){const c=GAME.CHAPTERS[i];if(!c||(c.course&&!c.ready))return;chapterIdx=i;Race.menu(c.track,curCar());
   startTalk((i+1)+'. '+tr(c.title),c.before,goalsList(c),()=>beginRace())}
 function beginRace(){
   if(!save.how){show('sHow');return}
@@ -250,7 +255,7 @@ function renderGarage(){const ts=totalStars();$('gStars').textContent=ts;
 let quickTrack='center';
 function renderQuick(){
   const open=new Set(GAME.CHAPTERS.filter((c,i)=>unlocked(i)).map(c=>c.track));
-  $('trList').innerHTML=GAME.TRACKS.map(t=>{const ok=open.has(t.id);return '<button class="ch" data-t2="'+t.id+'"'+(ok?'':' disabled')+'><span class="n">'+(ok?'▶':'🔒')+'</span><span class="tt"><b>'+esc(tr(t.name))+'</b></span><span class="st" style="width:60px;height:18px;border-radius:6px;background:linear-gradient(90deg,'+t.theme.sky[1]+','+t.theme.rumble[0]+')"></span></button>'}).join('');
+  $('trList').innerHTML=GAME.TRACKS.filter(t=>!t.course).map(t=>{const ok=open.has(t.id);return '<button class="ch" data-t2="'+t.id+'"'+(ok?'':' disabled')+'><span class="n">'+(ok?'▶':'🔒')+'</span><span class="tt"><b>'+esc(tr(t.name))+'</b></span><span class="st" style="width:60px;height:18px;border-radius:6px;background:linear-gradient(90deg,'+t.theme.sky[1]+','+t.theme.rumble[0]+')"></span></button>'}).join('');
   $('trList').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{quickTrack=b.dataset.t2;chapterIdx=-1;beginRace()}));
 }
 
@@ -267,7 +272,7 @@ function renderQuick(){
     const n=ns[Math.floor(Math.random()*ns.length)];const i=lpIdx[n]=((lpIdx[n]??-1)+1)%LP[n].length;return {n,item:LP[n][i]}}
   function pick(){const L=GAME.EVERYDAY||[];if(!L.length)return null;
     if(!order||order.length!==L.length){order=shuffle(L.map((x,i)=>i))}save.ph=((save.ph|0)+1)%L.length;store();return L[order[save.ph]]}
-  function card(item,label,dur,who='dj'){cur={...item,who};const tx=window.LANG==='en'?'':GAME.trans(item.en,item.ru);
+  function card(item,label,dur,who='dj'){cur={...item,who};const tx=window.LANG==='en'?'':(item.courseLang?(item.courseLang===window.LANG?item.local:''):GAME.trans(item.en,item.ru));
     box.innerHTML='<small>'+(who==='dj'?'🦊 ':'📻 ')+esc(label)+'</small>'+(tx?'<b>'+esc(tx)+'</b><span>🔊 '+esc(item.en)+'</span>':'<b>'+esc(item.en)+'</b>'+(item.note?'<span>'+esc(item.note)+'</span>':''));
     box.classList.add('on');shown=dur;if(save.voice!==false)speak(item.en,GAME.PEOPLE[who].voice)}
   window.onRaceWord=k=>{const L=GAME.RACE_WORDS&&GAME.RACE_WORDS[k];if(!L||!L.length||save.cards===false||radioHold>0)return;
@@ -346,6 +351,11 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
     if(cur==='sMenu')go();else{const t=setInterval(()=>{if(cur==='sMenu'){clearInterval(t);go()}},1000)}});
 }catch(e){}}
 
+function renderCourseStatus(){if(!GAME.Course)return;const state=GAME.Course.state(window.LANG),button=$('bCourseSync');button.textContent=T('courseSync');button.disabled=state.status==='checking';const note=$('courseStatus');note.textContent=T('courseHint')+' '+state.ready+'/'+state.total+' · '+T(state.status==='checking'?'courseChecking':state.status==='checked'?'courseChecked':'courseOffline')+(state.ready<state.total?' · '+T('coursePending'):'')}
+async function refreshCourse(force=false){if(!GAME.Course)return;const lang=window.LANG;const p=GAME.Course.sync(lang,force);if(cur==='sStory')renderCourseStatus();await p;if(window.LANG!==lang||!['sMenu','sStory','sDictList'].includes(cur)||Race.state==='race'||Race.state==='count')return;GAME.Course.apply(lang);if(cur==='sStory')renderStory();else if(cur==='sDictList')renderDictList()}
+addEventListener('online',()=>{if(cur==='sMenu'||cur==='sStory')refreshCourse(true)});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&(cur==='sMenu'||cur==='sStory'))refreshCourse()});
+setInterval(()=>{if(document.visibilityState==='visible'&&(cur==='sMenu'||cur==='sStory'))refreshCourse()},5*60*1000);
 applyLang();
 document.fonts&&document.fonts.ready.then(()=>{if(cur==='sMenu')Race.menu('center',curCar())});
 Race.menu('center',curCar());
@@ -354,7 +364,8 @@ show('sMenu');
 function deepLink(){try{const q=new URLSearchParams(location.search);const h=/^#chapter-(\d+)$/.exec(location.hash);
   const lang=q.get('lang');if(lang&&GAME.LANGS.some(l=>l[0]===lang)&&lang!==window.LANG){window.LANG=save.lang=lang;store();applyLang();renderRadio()}
   const n=parseInt(q.get('chapter')||(h&&h[1])||'',10);
-  if(q.has('chapter')||q.has('lang')||q.has('r')||h)history.replaceState(null,'',location.pathname);
+  const lesson=Number(q.get('lesson'));if(q.has('chapter')||q.has('lesson')||q.has('lang')||q.has('r')||h)history.replaceState(null,'',location.pathname);
+  if(q.has('lesson')&&Number.isSafeInteger(lesson)&&lesson>0&&Race.state!=='race'&&Race.state!=='count'){if(GAME.Course)GAME.Course.apply(window.LANG);const i=GAME.CHAPTERS.findIndex(c=>c.course&&c.lesson===lesson&&c.ready);if(i>=0)openChapter(i);else{renderStory();show('sStory');refreshCourse(true).then(()=>{if(cur==='sStory'){const j=GAME.CHAPTERS.findIndex(c=>c.course&&c.lesson===lesson&&c.ready);if(j>=0)openChapter(j)}})}return}
   if(n>=1&&n<=GAME.CHAPTERS.length&&Race.state!=='race'&&Race.state!=='count')openChapter(n-1)}catch(e){}}
 deepLink();addEventListener('hashchange',deepLink);
 // Самопроверка версии: браузер/телефон может держать старую страницу в кэше. Узнаём свежую версию
