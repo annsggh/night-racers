@@ -7,10 +7,11 @@
 // ============================================================
 window.GAME = {};
 
-GAME.VERSION = '1.11.1';
+GAME.VERSION = '1.12.0';
 
 // Что нового: показывается в меню. Новое сверху.
 GAME.NEWS = [
+  {"v":"1.12.0","ru":"Десять новых гонок по урокам 15–24 на семи языках. Новые опубликованные уроки добавляются автоматически; сохранённые уровни доступны офлайн.","en":"Ten new course races for lessons 15–24 in seven languages. New published lessons appear automatically; saved levels work offline.","es":"Diez carreras nuevas de las lecciones 15–24 en siete idiomas. Las nuevas lecciones publicadas aparecen automáticamente; los niveles guardados funcionan sin conexión.","fr":"Dix nouvelles courses des leçons 15–24 en sept langues. Les nouvelles leçons publiées apparaissent automatiquement ; les niveaux enregistrés fonctionnent hors ligne.","de":"Zehn neue Rennen zu den Lektionen 15–24 in sieben Sprachen. Neue veröffentlichte Lektionen erscheinen automatisch; gespeicherte Level funktionieren offline.","it":"Dieci nuove gare per le lezioni 15–24 in sette lingue. Le nuove lezioni pubblicate vengono aggiunte automaticamente; i livelli salvati funzionano offline.","zh":"新增第15–24课的十个赛车关卡，支持七种语言。新发布的课程会自动添加，已保存关卡可离线游玩。"},
   {v:'1.11.1', ru:'Второй сезон переведён на все языки игры.', en:'Season 2 is now translated into all game languages.'},
   {v:'1.11.0', ru:'Сезон «Порт в огнях» начался. Новая трасса «Причал № 9», соперница Вега свой трек Harbor Frequency и разговор по рации прямо в заезде.', en:'Harbor Lights begins with a new track, Dock Nine, an original track called Harbor Frequency, and a rival named Vega who talks to you mid-race.'},
   {v:'1.10.1', ru:'На трассе «Центр» звучит новый оригинальный трек Neon Overdrive.', en:'Downtown now has its own original track: Neon Overdrive.'},
