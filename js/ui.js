@@ -46,7 +46,7 @@ $('muteBtn').addEventListener('click',()=>{window.MUTED=save.muted=!window.MUTED
 addEventListener('keydown',e=>{if(e.code==='KeyM')$('muteBtn').click()});
 
 // ---------- экраны ----------
-const screens=['sSettings','sMenu','sStory','sTalk','sHow','sResult','sGarage','sQuick','sDict','sDictList'];
+const screens=['sChallenge','sSettings','sMenu','sStory','sTalk','sHow','sResult','sGarage','sQuick','sDict','sDictList'];
 let cur='sMenu';
 function show(id){hidePop();if(id!=='sTalk'&&id!=='sDict')stopSpeak();screens.forEach(s=>$(s).classList.toggle('show',s===id));cur=id;$('muteBtn').style.display=id?'':'';if(id==='sMenu')refreshCourse();
   if(id){const p=$(id).querySelector('[data-primary]:not([hidden])')||$(id).querySelector('button');setTimeout(()=>p&&p.focus({preventScroll:true}),30)}}
@@ -197,11 +197,29 @@ $('talkBack').addEventListener('click',()=>{renderStory();show('sStory')});
 let chapterIdx=-1,raceSerial=0;
 function openChapter(i){const c=GAME.CHAPTERS[i];if(!c||(c.course&&!c.ready))return;chapterIdx=i;Race.menu(c.track,curCar());
   startTalk((i+1)+'. '+tr(c.title),c.before,goalsList(c),()=>beginRace())}
+// ---------- вызов другу: «Побей моё время» ----------
+// Ссылка ?vs=<трасса>~<время в десятых секунды>. Друг едет ту же трассу против этого времени. Ничего личного в ссылке нет.
+let challenge=null,lastTrack='center';
+const fmtSec=s=>window.LANG==='zh'?s.toFixed(1)+' 秒':s.toFixed(1)+' '+T('chSec');
+function trackOK(id){if(GAME.Course)GAME.Course.apply(window.LANG);return GAME.TRACKS.find(t=>t.id===id)}
+function parseVs(v){const m=/^([a-z0-9-]{1,40})~(\d{2,5})$/.exec(v||'');if(!m)return null;const time=+m[2]/10;if(time<10||time>1800||!trackOK(m[1]))return null;return {track:m[1],time}}
+function openChallenge(ch){challenge=ch;const tk=trackOK(ch.track);Race.menu(ch.track,curCar());
+  $('chInfo').innerHTML=esc(T('chFriend'))+': <b style="color:var(--y)">'+esc(fmtT(ch.time))+'</b><br>'+esc(tr(tk.city))+' · '+esc(tr(tk.name));show('sChallenge')}
+$('chGo').addEventListener('click',()=>{if(!challenge)return;chapterIdx=-3;beginRace()});
+$('rChallenge').addEventListener('click',async()=>{if(!lastRes)return;const tk=trackOK(lastTrack);if(!tk)return;
+  const url=SITE+'?vs='+encodeURIComponent(lastTrack)+'~'+Math.round(lastRes.time*10);
+  const text=T('chShareText')+' '+fmtT(lastRes.time)+' · '+tr(tk.city)+' · '+tr(tk.name)+' 🏁';const msg=$('chMsg'),box=$('chLink');
+  try{if(navigator.share){await navigator.share({title:'Curious Fox Racing',text,url});msg.textContent=T('chSent');return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(text+' '+url);msg.textContent=T('chCopied');box.hidden=true;return}catch(e){}
+  msg.textContent=T('chCopyHand');box.value=url;box.hidden=false;box.focus();box.select()});
+setInterval(()=>{const hud=$('chHud');const on=chapterIdx===-3&&challenge&&document.body.classList.contains('racing')&&(Race.state==='race'||Race.state==='count');
+  hud.hidden=!on;if(!on)return;const t=Race.state==='race'?Race.elapsed:0;hud.textContent='🏁 '+fmtT(t)+' / '+fmtT(challenge.time);hud.className=t>challenge.time?'behind':''},200);
+
 function beginRace(){
   if(!save.how){show('sHow');return}
   show(null);
   const c=chapterIdx>=0?GAME.CHAPTERS[chapterIdx]:null;
-  const track=chapterIdx===-2?dailyTrack().id:c?c.track:quickTrack;const tk=GAME.TRACKS.find(t=>t.id===track);const ph=phraseOfDay();
+  const track=chapterIdx===-3&&challenge?challenge.track:chapterIdx===-2?dailyTrack().id:c?c.track:quickTrack;lastTrack=track;const tk=GAME.TRACKS.find(t=>t.id===track);const ph=phraseOfDay();
   const boost=!!save.boost;save.boost=false;store();
   raceSerial++;Race.start({track,car:curCar(),boss:c&&c.boss||null,glow:curGlow(),nitroFull:boost,onFinish:finished,rec:{city:tr(tk.city),phrase:ph[0],meaning:window.LANG==='ru'?ph[1]:'',tag:'@curious_fox_al'}});
 }
@@ -221,6 +239,10 @@ function finished(r){lastRes=r;document.body.classList.remove('racing');const c=
     const after=totalStars();newCar=GAME.CARS.find(x=>x.stars>before&&x.stars<=after);
     $('rTip').textContent=newCar?T('unlockCar')+tr(newCar.name)+'!':T('scoreHelp');
     $('rNext').textContent=got[0]?T('next'):T('again');$('rNext').dataset.act=got[0]?'next':'again';
+  } else if(chapterIdx===-3&&challenge){const d=challenge.time-r.time;const won=d>0;
+    $('rGoal').innerHTML=won?'<span class="ok">'+esc(T('chWin'))+' '+esc(fmtSec(d))+'!</span>':'<span class="bad">'+esc(T('chLose'))+' '+esc(fmtSec(-d||0.1))+'</span>';
+    $('rGoals').innerHTML='';$('rTip').textContent=won?T('chReply'):T('chTry');
+    $('rNext').textContent=won?T('chBtn'):T('again');$('rNext').dataset.act=won?'challenge':'again';
   } else if(chapterIdx===-2){const today=dayKey();let msg;
     if(save.daily.last!==today){save.daily.streak=liveStreak()+1;save.daily.last=today;save.daily.max=Math.max(save.daily.max||0,save.daily.streak);msg=T('dailyDone')+save.daily.streak+' 🔥'}else msg=T('dailyAgain');
     if(save.daily.bestDay!==today||r.score>save.daily.best){save.daily.best=r.score;save.daily.bestDay=today}
@@ -229,12 +251,12 @@ function finished(r){lastRes=r;document.body.classList.remove('racing');const c=
     $('rTip').textContent=T('todayBest')+save.daily.best+(nx?'. '+T('nextReward')+(nx.glow?T('rGlow'):T('rCar')+tr(carById(nx.car).name))+' ('+nx.days+' '+T('daysW')+')':'');
     $('rNext').textContent=T('menu');$('rNext').dataset.act='menu';
   } else {$('rGoal').innerHTML='';$('rGoals').innerHTML='';$('rTip').textContent=T('best')+save.best+'. '+T('scoreHelp');$('rNext').textContent=T('again');$('rNext').dataset.act='again'}
-  showClip(r.clip);
+  showClip(r.clip);$('chMsg').textContent='';$('chLink').hidden=true;$('rChallenge').hidden=$('rNext').dataset.act==='challenge'||!trackOK(lastTrack);
   $('rAgain').hidden=$('rNext').dataset.act==='again';
   store();show('sResult');
 }
 function fmtT(s){const m=Math.floor(s/60),x=s-m*60;return m+':'+(x<10?'0':'')+x.toFixed(1)}
-$('rNext').addEventListener('click',()=>{if($('rNext').dataset.act==='again')return beginRace();if($('rNext').dataset.act==='menu'){Race.menu('center',curCar());applyLang();return show('sMenu')}
+$('rNext').addEventListener('click',()=>{if($('rNext').dataset.act==='challenge')return $('rChallenge').click();if($('rNext').dataset.act==='again')return beginRace();if($('rNext').dataset.act==='menu'){Race.menu('center',curCar());applyLang();return show('sMenu')}
   const c=GAME.CHAPTERS[chapterIdx];startTalk((chapterIdx+1)+'. '+tr(c.title),c.after,null,()=>{Race.menu(c.track,curCar());openDict(chapterIdx,true)})});
 $('rAgain').addEventListener('click',()=>beginRace());
 $('rMenu').addEventListener('click',()=>{Race.menu('center',curCar());applyLang();show('sMenu')});
@@ -364,7 +386,8 @@ show('sMenu');
 function deepLink(){try{const q=new URLSearchParams(location.search);const h=/^#chapter-(\d+)$/.exec(location.hash);
   const lang=q.get('lang');if(lang&&GAME.LANGS.some(l=>l[0]===lang)&&lang!==window.LANG){window.LANG=save.lang=lang;store();applyLang();renderRadio()}
   const n=parseInt(q.get('chapter')||(h&&h[1])||'',10);
-  const lesson=Number(q.get('lesson'));if(q.has('chapter')||q.has('lesson')||q.has('lang')||q.has('r')||h)history.replaceState(null,'',location.pathname);
+  const lesson=Number(q.get('lesson'));const vs=q.has('vs')?parseVs(q.get('vs')):null;if(q.has('chapter')||q.has('lesson')||q.has('lang')||q.has('r')||q.has('vs')||h)history.replaceState(null,'',location.pathname);
+  if(vs&&Race.state!=='race'&&Race.state!=='count'){openChallenge(vs);return}
   if(q.has('lesson')&&Number.isSafeInteger(lesson)&&lesson>0&&Race.state!=='race'&&Race.state!=='count'){if(GAME.Course)GAME.Course.apply(window.LANG);const i=GAME.CHAPTERS.findIndex(c=>c.course&&c.lesson===lesson&&c.ready);if(i>=0)openChapter(i);else{renderStory();show('sStory');refreshCourse(true).then(()=>{if(cur==='sStory'){const j=GAME.CHAPTERS.findIndex(c=>c.course&&c.lesson===lesson&&c.ready);if(j>=0)openChapter(j)}})}return}
   if(n>=1&&n<=GAME.CHAPTERS.length&&Race.state!=='race'&&Race.state!=='count')openChapter(n-1)}catch(e){}}
 deepLink();addEventListener('hashchange',deepLink);

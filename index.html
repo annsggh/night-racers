@@ -132,6 +132,8 @@ small{color:#a59fcc;font-size:14px}
 .phr{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.1)}
 .phr b{font:19px 'Russo One',sans-serif;font-weight:400;color:var(--c)}
 .phr span{flex:1}
+#chHud{position:absolute;left:50%;top:40px;transform:translateX(-50%);background:rgba(8,6,26,.8);border:2px solid #ffd21f;border-radius:12px;padding:3px 12px;font:600 16px Rubik,sans-serif;color:#fff;white-space:nowrap}#chHud.ahead{border-color:#2ee88a}#chHud.behind{border-color:#ff2d55}
+input.code{width:100%;min-height:0;height:auto;padding:10px}
 #bInstall{border-color:#ff8a1f;color:#ffb066}#bInstall::before{content:'📲 '}
 .lessons{margin-top:14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}.lessons .tip{flex-basis:100%;margin:0 0 2px}.lessons a{display:inline-flex;align-items:center;text-decoration:none}
 .opts{display:grid;gap:10px;margin:12px 0}
@@ -152,7 +154,7 @@ small{color:#a59fcc;font-size:14px}
     <div id="time" class="box">0:00.0</div>
     <div id="speed" class="box"><b id="sp">0</b><span data-t="kmh"></span></div>
     <div id="nitro" class="box">NITRO<div class="bar"><i id="nb"></i></div></div>
-    <div id="flash"></div><div id="msg"></div><div id="hint"></div><div id="phrase" role="status"></div>
+    <div id="flash"></div><div id="msg"></div><div id="hint"></div><div id="phrase" role="status"></div><div id="chHud" hidden></div>
     <button id="pauseBtn" class="tb" aria-label="Pause">❚❚</button>
   </div>
   <button id="muteBtn" class="tb"></button>
@@ -198,6 +200,12 @@ small{color:#a59fcc;font-size:14px}
   </div></div>
 
   <!-- Как играть -->
+  <div id="sChallenge" class="scr"><div class="card">
+    <h2 data-t="chTitle"></h2>
+    <p class="lead" id="chInfo"></p>
+    <p class="tip" data-t="chHelp"></p>
+    <div class="row"><button class="big" id="chGo" data-t="chAccept" data-primary></button><button class="sec" data-back data-t="menu"></button></div>
+  </div></div>
   <div id="sHow" class="scr"><div class="card">
     <h2 data-t="howTitle"></h2>
     <p class="lead" data-t="howLead"></p>
@@ -225,6 +233,7 @@ small{color:#a59fcc;font-size:14px}
     <p class="tip" id="rTip"></p>
     <div id="clipBox" hidden><h3 data-t="clipTitle"></h3><video id="clipVid" muted loop playsinline autoplay></video><div class="row"><button class="big" id="clipShare"></button><button class="sec" id="clipSave"></button></div><p class="tip" id="clipMsg"></p></div>
     <div class="row"><button class="big" id="rNext" data-primary></button><button class="sec" id="rAgain" data-t="again"></button><button class="sec" id="rMenu" data-t="menu"></button></div>
+    <div class="row"><button class="sec" id="rChallenge" data-t="chBtn"></button></div><p class="tip" id="chMsg" aria-live="polite"></p><input class="code" id="chLink" readonly hidden>
   </div></div>
 
   <!-- Гараж -->
@@ -277,18 +286,18 @@ small{color:#a59fcc;font-size:14px}
     <div class="row"><button id="resume" class="big" data-t="resume" data-primary></button><button id="pMenu" class="sec" data-t="menu"></button></div>
   </div></div>
 </div>
-<script src="js/content.js?v=1.12.0"></script>
-<script src="js/i18n.js?v=1.12.0"></script>
-<script src="js/lang/en.js?v=1.12.0"></script>
-<script src="js/lang/es.js?v=1.12.0"></script>
-<script src="js/lang/fr.js?v=1.12.0"></script>
-<script src="js/lang/de.js?v=1.12.0"></script>
-<script src="js/lang/it.js?v=1.12.0"></script>
-<script src="js/lang/zh.js?v=1.12.0"></script>
-<script src="js/course-data.js?v=1.12.0"></script>
-<script src="js/course.js?v=1.12.0"></script>
-<script src="js/music.js?v=1.12.0"></script>
-<script src="js/game.js?v=1.12.0"></script>
-<script src="js/ui.js?v=1.12.0"></script>
+<script src="js/content.js?v=1.13.0"></script>
+<script src="js/i18n.js?v=1.13.0"></script>
+<script src="js/lang/en.js?v=1.13.0"></script>
+<script src="js/lang/es.js?v=1.13.0"></script>
+<script src="js/lang/fr.js?v=1.13.0"></script>
+<script src="js/lang/de.js?v=1.13.0"></script>
+<script src="js/lang/it.js?v=1.13.0"></script>
+<script src="js/lang/zh.js?v=1.13.0"></script>
+<script src="js/course-data.js?v=1.13.0"></script>
+<script src="js/course.js?v=1.13.0"></script>
+<script src="js/music.js?v=1.13.0"></script>
+<script src="js/game.js?v=1.13.0"></script>
+<script src="js/ui.js?v=1.13.0"></script>
 </body>
 </html>
